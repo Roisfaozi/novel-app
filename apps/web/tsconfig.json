@@ -4,6 +4,7 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
+      "@app/auth": ["../../packages/auth/src"],
       "@app/typescript-config/*": ["../../packages/typescript-config/*"],
       "@app/ui": ["../../packages/ui/src"],
       "@app/contracts": ["../../packages/contracts/src"],
