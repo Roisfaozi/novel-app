@@ -1,5 +1,14 @@
 {
   "extends": "@app/typescript-config/library.json",
-  "compilerOptions": { "outDir": "./dist", "rootDir": "./src", "noEmit": true },
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "noEmit": true,
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@app/typescript-config/*": ["../../packages/typescript-config/*"]
+    }
+  },
   "include": ["src"]
 }

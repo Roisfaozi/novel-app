@@ -3,18 +3,11 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "@/*": [
-        "./src/*"
-      ],
-      "@app/ui": [
-        "../../packages/ui/src"
-      ],
-      "@app/contracts": [
-        "../../packages/contracts/src"
-      ],
-      "@app/config": [
-        "../../packages/config/src"
-      ]
+      "@/*": ["./src/*"],
+      "@app/typescript-config/*": ["../../packages/typescript-config/*"],
+      "@app/ui": ["../../packages/ui/src"],
+      "@app/contracts": ["../../packages/contracts/src"],
+      "@app/config": ["../../packages/config/src"]
     },
     "allowJs": true
   },
@@ -24,7 +17,5 @@
     "**/*.tsx",
     ".next/types/**/*.ts"
   ],
-  "exclude": [
-    "node_modules"
-  ]
+  "exclude": ["node_modules"]
 }

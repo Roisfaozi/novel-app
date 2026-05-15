@@ -3,7 +3,11 @@
   "compilerOptions": {
     "outDir": "./dist",
     "rootDir": "./src",
-    "noEmit": true
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@app/typescript-config/*": ["../../packages/typescript-config/*"]
+    }
   },
   "include": ["src"]
 }

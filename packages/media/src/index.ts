@@ -1,5 +1,3 @@
-// ─── Media Storage Service Interface ───────────────────────────────
-
 export interface UploadImageInput {
   buffer: Buffer;
   filename: string;

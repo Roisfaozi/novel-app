@@ -2,7 +2,12 @@
   "extends": "@app/typescript-config/nextjs.json",
   "compilerOptions": {
     "outDir": "./dist",
-    "rootDir": "./src"
+    "rootDir": "./src",
+    "baseUrl": ".",
+    "paths": {
+      "@app/typescript-config/*": ["../../packages/typescript-config/*"],
+      "@app/ui": ["./src"]
+    }
   },
   "include": ["src"]
 }

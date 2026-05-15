@@ -2,7 +2,14 @@
   "extends": "@app/typescript-config/library.json",
   "compilerOptions": {
     "outDir": "./dist",
-    "rootDir": "./src"
+    "rootDir": "./src",
+    "baseUrl": ".",
+    "paths": {
+      "@app/typescript-config/*": ["../../packages/typescript-config/*"],
+      "@app/config": ["../../packages/config/src"],
+      "@app/logger": ["../../packages/logger/src"],
+      "@app/database": ["../../packages/database/src"]
+    }
   },
   "include": ["src"]
 }
