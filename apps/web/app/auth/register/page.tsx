@@ -1,5 +1,5 @@
 import { getEnvSafe } from "@app/config";
-import { RegisterForm } from "../../../src/components/register-form";
+import { RegisterForm } from "@/components/register-form";
 
 export default function RegisterPage() {
   const env = getEnvSafe();

@@ -2,7 +2,7 @@
 
 import { Button } from "@app/ui";
 import { useState } from "react";
-import { authClient } from "../lib/auth-client";
+import { authClient } from "@/lib/auth-client";
 
 export function GoogleSignInButton() {
   const [isPending, setIsPending] = useState(false);

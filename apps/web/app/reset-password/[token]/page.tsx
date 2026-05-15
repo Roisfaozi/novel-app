@@ -1,4 +1,4 @@
-import { ResetPasswordForm } from "../../../src/components/reset-password-form";
+import { ResetPasswordForm } from "@/components/reset-password-form";
 
 interface ResetPasswordPageProps {
   params: Promise<{

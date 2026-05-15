@@ -3,7 +3,7 @@
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from "@app/ui";
 import Link from "next/link";
 import { useState } from "react";
-import { authClient } from "../lib/auth-client";
+import { authClient } from "@/lib/auth-client";
 
 export function ForgotPasswordForm() {
   const [isPending, setIsPending] = useState(false);

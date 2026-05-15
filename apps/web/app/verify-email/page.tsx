@@ -1,4 +1,4 @@
-import { VerifyEmailClient } from "../../src/components/verify-email-client";
+import { VerifyEmailClient } from "@/components/verify-email-client";
 
 interface VerifyEmailPageProps {
   searchParams: Promise<{

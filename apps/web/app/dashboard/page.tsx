@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@app/
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { LogoutButton } from "../../src/components/logout-button";
+import { LogoutButton } from "@/components/logout-button";
 
 export default async function DashboardPage() {
   const currentUser = await getCurrentUserFromHeaders(await headers());

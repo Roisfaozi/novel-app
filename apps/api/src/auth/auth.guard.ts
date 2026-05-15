@@ -6,7 +6,7 @@ import {
   Injectable,
   UnauthorizedException,
 } from "@nestjs/common";
-import type { AuthenticatedRequest } from "./request-context";
+import type { AuthenticatedRequest } from "@/auth/request-context";
 
 @Injectable()
 export class AuthGuard implements CanActivate {

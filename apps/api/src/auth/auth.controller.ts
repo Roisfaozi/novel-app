@@ -1,9 +1,9 @@
 import type { CurrentUserContext } from "@app/auth";
 import { Controller, Get, UseGuards } from "@nestjs/common";
-import { AuthGuard } from "./auth.guard";
-import { CurrentUser } from "./current-user.decorator";
-import { Roles } from "./roles.decorator";
-import { RolesGuard } from "./roles.guard";
+import { AuthGuard } from "@/auth/auth.guard";
+import { CurrentUser } from "@/auth/current-user.decorator";
+import { Roles } from "@/auth/roles.decorator";
+import { RolesGuard } from "@/auth/roles.guard";
 
 @Controller("auth")
 export class AuthController {

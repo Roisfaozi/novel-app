@@ -5,6 +5,7 @@
     "rootDir": "../../",
     "baseUrl": ".",
     "paths": {
+      "@/*": ["./src/*"],
       "@app/auth": ["../../packages/auth/src"],
       "@app/typescript-config/*": ["../../packages/typescript-config/*"],
       "@app/contracts": ["../../packages/contracts/src"],

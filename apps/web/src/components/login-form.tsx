@@ -4,8 +4,8 @@ import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Inpu
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { authClient } from "../lib/auth-client";
-import { GoogleSignInButton } from "./google-sign-in-button";
+import { GoogleSignInButton } from "@/components/google-sign-in-button";
+import { authClient } from "@/lib/auth-client";
 
 interface LoginFormProps {
   googleEnabled: boolean;

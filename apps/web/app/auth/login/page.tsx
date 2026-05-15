@@ -1,5 +1,5 @@
 import { getEnvSafe } from "@app/config";
-import { LoginForm } from "../../../src/components/login-form";
+import { LoginForm } from "@/components/login-form";
 
 export default function LoginPage() {
   const env = getEnvSafe();
