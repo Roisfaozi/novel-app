@@ -1,0 +1,70 @@
+import { z } from "zod";
+
+export const envSchema = z.object({
+  // Database
+  DATABASE_URL: z.string().url(),
+
+  // Auth
+  BETTER_AUTH_SECRET: z.string().min(16),
+  BETTER_AUTH_URL: z.string().url(),
+  BETTER_AUTH_TRUSTED_ORIGINS: z.string().default("http://localhost:3000"),
+
+  // App URLs
+  WEB_APP_URL: z.string().url(),
+  API_BASE_URL: z.string().url(),
+
+  // Google OAuth (optional)
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+
+  // Media
+  MEDIA_PROVIDER: z.enum(["cloudinary", "s3"]).default("cloudinary"),
+  CLOUDINARY_CLOUD_NAME: z.string().optional(),
+  CLOUDINARY_API_KEY: z.string().optional(),
+  CLOUDINARY_API_SECRET: z.string().optional(),
+
+  // Stripe
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  STRIPE_ENABLED: z
+    .string()
+    .transform((v) => v === "true")
+    .default("false"),
+
+  // Email
+  EMAIL_PROVIDER: z.enum(["console", "resend", "sendgrid"]).default("console"),
+  EMAIL_FROM: z.string().default("noreply@example.com"),
+
+  // Redis
+  REDIS_URL: z.string().optional(),
+
+  // Logging
+  LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error", "fatal"]).default("info"),
+  LOG_FORMAT: z.enum(["json", "pretty"]).default("pretty"),
+
+  // Error tracking
+  SENTRY_DSN: z.string().optional(),
+
+  // Node
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+let cachedEnv: Env | null = null;
+
+export function getEnv(): Env {
+  if (cachedEnv) return cachedEnv;
+  const result = envSchema.safeParse(process.env);
+  if (!result.success) {
+    console.error("❌ Invalid environment variables:", result.error.flatten().fieldErrors);
+    throw new Error("Invalid environment configuration");
+  }
+  cachedEnv = result.data;
+  return cachedEnv;
+}
+
+export function getEnvSafe(): Partial<Env> {
+  const result = envSchema.safeParse(process.env);
+  return result.success ? result.data : {};
+}
