@@ -79,6 +79,8 @@ Assumptions for this draft:
 | Layer              | MVP Recommendation                                                                   | Cloud-Ready Direction                                                                                              | Reason                                                                                                                                                                                 |
 | ------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frontend           | Next.js + TailwindCSS, deploy first to Vercel, Netlify, or Cloudflare Pages          | AWS Amplify Hosting, CloudFront, GCP Cloud Run, Azure Static Web Apps/App Service                                  | SEO-friendly SSR/SSG pages for public content, easy MVP deployment, portable container/build output.                                                                                   |
+| UI library         | shadcn/ui-style local components + Radix UI primitives + lucide-react                | Same; components remain owned in `packages/ui`                                                                     | Good MVP balance: accessible primitives, Tailwind-native styling, easy customization from Google Stitch designs, and no heavy vendor component lock-in.                                |
+| Rich text editor   | TipTap/ProseMirror + sanitized HTML output                                           | Can later support richer embeds/media with moderation                                                              | Good for chapter editing because editor JSON can be stored for re-editing, sanitized HTML can be rendered, and plain text can be indexed for search.                                   |
 | Backend API        | Node.js 24 LTS + NestJS                                                              | Containerized Node.js/NestJS service deployable to AWS ECS Fargate/App Runner, GCP Cloud Run, Azure Container Apps | Node.js 24 is an active LTS runtime and is the most compatible production choice for NestJS, SDKs, hosting providers, and contractors.                                                 |
 | API Framework Note | NestJS running on Node.js 24 LTS                                                     | Keep code compatible with standard Node.js APIs and avoid runtime-specific assumptions                             | NestJS is designed for Node.js, so Node.js 24 LTS reduces runtime compatibility risk for libraries, observability, deployment, and maintenance.                                        |
 | Database           | PostgreSQL, initially hosted on Neon, Supabase, Railway, Render, or managed Postgres | Amazon RDS PostgreSQL, Cloud SQL for PostgreSQL, Azure Database for PostgreSQL                                     | Relational integrity for stories, chapters, releases, subscriptions, payments, and moderation.                                                                                         |
@@ -1039,6 +1041,56 @@ For MVP launch, checkout endpoints should be disabled unless monetization is ena
 
 Use Next.js App Router for SEO and route-level rendering. Public pages should use SSR or ISR where appropriate.
 
+#### UI Component Recommendation
+
+Use **TailwindCSS + shadcn/ui-style local components + Radix UI primitives + lucide-react**.
+
+Recommended approach:
+
+- Use TailwindCSS for styling and responsive layout.
+- Use shadcn/ui-style local components copied into the repository, not imported as a black-box component package.
+- Use Radix UI primitives for accessible dialogs, dropdowns, popovers, tabs, select menus, tooltips, sheets, and modals.
+- Use `lucide-react` for icons.
+- Keep shared reusable UI in `packages/ui`.
+- Convert Google Stitch output into production components using the shared design system.
+- Avoid heavy UI frameworks such as MUI or Ant Design for the MVP unless the existing GUI requires them.
+
+Recommended `packages/ui` components:
+
+```text
+packages/ui/src/
+  button.tsx
+  card.tsx
+  input.tsx
+  textarea.tsx
+  dialog.tsx
+  dropdown-menu.tsx
+  select.tsx
+  tabs.tsx
+  badge.tsx
+  avatar.tsx
+  sheet.tsx
+  table.tsx
+  form.tsx
+  pagination.tsx
+  story-card.tsx
+  chapter-list.tsx
+  reading-layout.tsx
+  locked-chapter-callout.tsx
+  author-card.tsx
+  genre-pill.tsx
+  search-filters.tsx
+```
+
+Chapter editor recommendation:
+
+- Use TipTap/ProseMirror for the author chapter editor.
+- Store editor JSON for re-editing.
+- Store sanitized HTML for rendering.
+- Store plain text for search and reading-time calculation.
+- Use Tailwind Typography for chapter content display.
+- Keep inline images behind a feature flag until moderation rules are ready.
+
 Recommended structure:
 
 ```text
@@ -1324,6 +1376,10 @@ API --> Web: Chapter content
 
 Use **Turborepo** as the monorepo task runner so shared types, validation schemas, API clients, database migrations, auth helpers, and media adapters can be reused across apps. Use **pnpm workspaces** for package installation and script execution.
 
+Agents and contractors must also maintain shared project progress documents in `docs/progress/` so context can be transferred across humans and AI agents without relying on chat history.
+
+`DESIGN.md` is a required implementation input. It should contain the page-level UI requirements, Google Stitch references, design tokens, component behavior notes, responsive layout expectations, and any accepted deviations from the original GUI. AI agents must read `DESIGN.md` before modifying frontend code and must not invent conflicting UI behavior without documenting a decision.
+
 ```text
 web-novel-platform/
   apps/
@@ -1335,7 +1391,7 @@ web-novel-platform/
     database/             # Prisma/Drizzle schema, migrations, seeds
     config/               # Shared env validation
     contracts/            # DTOs, Zod schemas, API types
-    ui/                   # Shared UI components if useful
+    ui/                   # shadcn/ui-style local components, Radix wrappers, story UI
     media/                # Cloudinary and S3-compatible adapters
     emails/               # Email templates and email adapter
     logger/               # Shared structured logging utilities
@@ -1345,7 +1401,15 @@ web-novel-platform/
   infra/
     docker-compose.yml
     terraform-later/
+  DESIGN.md              # Product/UI design source of truth from Google Stitch and design decisions
   docs/
+    progress/
+      README.md
+      checklist.md
+      decisions.md
+      blockers.md
+      handoff.md
+      session-log.md
   package.json
   turbo.json
   pnpm-lock.yaml
@@ -1356,6 +1420,166 @@ web-novel-platform/
   .husky/
     pre-commit
     commit-msg
+```
+
+### DESIGN.md Requirement
+
+Create and maintain a root-level `DESIGN.md` as the product/design source of truth for frontend implementation.
+
+Required contents:
+
+```md
+# DESIGN.md
+
+## Design Source
+
+- Google Stitch project link or exported reference location.
+- Screens included in MVP.
+- Screens intentionally excluded from MVP.
+
+## Design Principles
+
+- Responsive web first: desktop, tablet, smartphone.
+- SEO-readable public pages.
+- Accessible controls and keyboard navigation.
+- TailwindCSS + shadcn/ui-style local components.
+- Radix UI primitives for accessible interactive components.
+
+## Design Tokens
+
+- Colors.
+- Typography.
+- Spacing.
+- Border radius.
+- Shadows.
+- Breakpoints.
+
+## Page Specifications
+
+For each page:
+
+- Route.
+- Purpose.
+- User roles that can access it.
+- Main components.
+- Loading state.
+- Empty state.
+- Error state.
+- Mobile behavior.
+- SEO metadata if public.
+
+## Component Specifications
+
+For each shared component:
+
+- Component name.
+- Props.
+- States.
+- Accessibility notes.
+- Responsive behavior.
+
+## Accepted Deviations
+
+Document every intentional difference from the Google Stitch design.
+
+| Date | Area | Deviation | Reason | Approved by |
+| ---- | ---- | --------- | ------ | ----------- |
+```
+
+Rules:
+
+- `DESIGN.md` must be created in Phase 0.
+- Agents must read `DESIGN.md` before editing `apps/web` or `packages/ui`.
+- If the implementation needs to deviate from the GUI, update `DESIGN.md` under Accepted Deviations.
+- If `DESIGN.md` conflicts with this architecture spec, stop and document the conflict in `docs/progress/blockers.md` unless the change is clearly cosmetic.
+- Frontend acceptance is based on both this architecture spec and `DESIGN.md`.
+
+### Cross-Agent Progress Tracking
+
+Maintain progress in repository documents, not only in chat. Every contractor or AI agent must update these files before ending a work session.
+
+Recommended files:
+
+```text
+docs/progress/
+  README.md        # Explains how to update progress docs
+  checklist.md     # Phase/task checklist with status, owner, and short notes
+  decisions.md     # Architecture/product decisions made during implementation
+  blockers.md      # Active blockers, missing credentials, unresolved questions
+  handoff.md       # Current state and next recommended actions
+  session-log.md   # Short chronological log of completed work sessions
+```
+
+#### Status Values
+
+Use only these status values:
+
+```text
+not_started
+in_progress
+blocked
+needs_review
+done
+skipped
+```
+
+#### Checklist Format
+
+Each checklist item should be short, specific, and easy to scan.
+
+```md
+| ID     | Phase      | Task                      | Status      | Owner   | Short note                                    | Last updated |
+| ------ | ---------- | ------------------------- | ----------- | ------- | --------------------------------------------- | ------------ |
+| P0-001 | Foundation | Create Turborepo monorepo | done        | agent-a | Apps/packages scaffolded                      | 2026-05-16   |
+| P0-002 | Foundation | Configure pnpm workspaces | in_progress | agent-a | Root workspace works; package scripts pending | 2026-05-16   |
+| P1-001 | Database   | Add Prisma schema         | blocked     | agent-b | Waiting on ORM choice confirmation            | 2026-05-16   |
+```
+
+Rules:
+
+- Keep notes one sentence, ideally under 120 characters.
+- Mark one owner per active task.
+- Do not mark a task `done` unless acceptance criteria pass.
+- If a task is blocked, add or update `docs/progress/blockers.md`.
+- If a decision changes architecture, add or update `docs/progress/decisions.md`.
+- If stopping work, update `docs/progress/handoff.md` with next steps.
+- Never rely on chat history as the only source of progress context.
+
+#### Handoff Format
+
+```md
+# Handoff
+
+## Current focus
+
+<One short sentence.>
+
+## Completed since last handoff
+
+- <Short completed item.>
+- <Short completed item.>
+
+## In progress
+
+- <Short task + current state.>
+
+## Blocked
+
+- <Blocker + what is needed.>
+
+## Next recommended actions
+
+1. <Next action.>
+2. <Next action.>
+3. <Next action.>
+
+## Validation run
+
+- `pnpm format:check`: pass/fail/not run
+- `pnpm lint`: pass/fail/not run
+- `pnpm typecheck`: pass/fail/not run
+- `pnpm test`: pass/fail/not run
+- `pnpm build`: pass/fail/not run
 ```
 
 ### Turborepo Configuration
@@ -2980,6 +3204,9 @@ A task is done only when:
 - Documentation or README is updated if setup/config changes.
 - No secrets are committed.
 - Commit message follows Conventional Commits.
+- `docs/progress/checklist.md` is updated.
+- `docs/progress/handoff.md` is updated if work is paused or handed to another agent.
+- Blockers and decisions are documented in `docs/progress/blockers.md` and `docs/progress/decisions.md` when relevant.
 - The feature passes acceptance criteria.
 
 ## Implementation
@@ -3339,10 +3566,14 @@ Project goal:
 Build a responsive, SEO-friendly MVP web platform similar to Wattpad with author early-access monetization architecture prepared but disabled by default. Readers can register, discover, read, save, and track stories. Authors can publish stories and scheduled chapters. Admins can moderate content. Stripe is architected but disabled for launch.
 
 Primary technical stack:
-- Monorepo: Turborepo + Bun workspaces
+- Runtime: Node.js 24 LTS
+- Package manager/workspaces: pnpm workspaces
+- Monorepo: Turborepo + pnpm workspaces
 - Frontend: Next.js App Router + TailwindCSS
-- Backend API: Bun + NestJS, with Node.js compatibility fallback if required
-- Worker: Bun/NestJS-compatible scheduled worker app
+- UI: shadcn/ui-style local components + Radix UI primitives + lucide-react, stored in packages/ui
+- Rich text editor: TipTap/ProseMirror for chapter authoring
+- Backend API: Node.js 24 LTS + NestJS
+- Worker: Node.js 24 LTS/NestJS-compatible scheduled worker app
 - Auth: Better Auth with PostgreSQL-backed sessions
 - Database: PostgreSQL
 - ORM: Prefer Prisma unless the repository already uses Drizzle
@@ -3354,7 +3585,7 @@ Primary technical stack:
 
 Non-negotiable architecture rules:
 1. Use Turborepo for monorepo task orchestration.
-2. Use Bun workspaces for package management where compatible.
+2. Use pnpm workspaces for package management.
 3. Keep frontend, API, worker, and shared packages separated.
 4. Apps must not import from other apps directly. Apps may import only from shared packages.
 5. Keep all provider-specific code behind adapters or service interfaces.
@@ -3363,6 +3594,8 @@ Non-negotiable architecture rules:
 8. Do not expose draft, scheduled, archived, blocked, or locked early-access chapter content to unauthorized users.
 9. Enforce all authorization server-side.
 10. Public story, author, genre, tag, and public chapter pages must be SEO-friendly.
+11. Maintain `docs/progress/*` after every work session so humans and other AI agents can continue with full context.
+12. Read and follow root `DESIGN.md` before implementing or changing frontend UI. Document any approved deviation in `DESIGN.md`.
 
 Target repository structure:
 
@@ -3376,7 +3609,7 @@ web-novel-platform/
     database/             # ORM schema, migrations, seeds
     config/               # Shared env validation
     contracts/            # DTOs, Zod schemas, API types
-    ui/                   # Shared UI components if useful
+    ui/                   # shadcn/ui-style local components, Radix wrappers, story UI
     media/                # Cloudinary and S3-compatible adapters
     emails/               # Email templates and adapter
     eslint-config/        # Shared lint config
@@ -3384,31 +3617,76 @@ web-novel-platform/
   docker/
   infra/
     docker-compose.yml
+  DESIGN.md              # Product/UI design source of truth from Google Stitch and design decisions
   docs/
+    progress/
+      README.md
+      checklist.md
+      decisions.md
+      blockers.md
+      handoff.md
+      session-log.md
   package.json
   turbo.json
   pnpm-lock.yaml
   tsconfig.json
 
 Implementation approach:
-Work incrementally. After every major step, run lint, typecheck, tests where available, and build. Do not skip acceptance criteria. Prefer small, reviewable commits or checkpoints.
+Before implementing, read the architecture spec, root `DESIGN.md`, and `docs/progress/*`. Work incrementally. After every major step, run lint, typecheck, tests where available, and build. Do not skip acceptance criteria. Prefer small, reviewable commits or checkpoints.
+
+Progress tracking requirement:
+Create and maintain `docs/progress/` so work can be handed off across agents. Keep all progress notes short and to the point. Update progress before ending every session, before switching phases, and after resolving blockers.
+
+Required design/progress files:
+- `DESIGN.md`: UI/product design source of truth. Must be followed for frontend and shared UI work.
+- `docs/progress/README.md`: explains progress tracking rules.
+- `docs/progress/checklist.md`: phase/task checklist with status, owner, short note, and last updated date.
+- `docs/progress/decisions.md`: implementation decisions and reasons.
+- `docs/progress/blockers.md`: active blockers and needed action.
+- `docs/progress/handoff.md`: current state, next steps, validation results.
+- `docs/progress/session-log.md`: short chronological session summaries.
+
+Allowed checklist statuses:
+- `not_started`
+- `in_progress`
+- `blocked`
+- `needs_review`
+- `done`
+- `skipped`
+
+Checklist row format:
+`| ID | Phase | Task | Status | Owner | Short note | Last updated |`
+
+Progress note rules:
+- Short note must be one sentence.
+- Prefer fewer than 120 characters.
+- Do not mark `done` unless acceptance criteria pass.
+- Add blockers to `blockers.md` immediately.
+- Add decisions to `decisions.md` immediately.
+- Update `handoff.md` at the end of each session.
 
 Phase 0 - Foundation:
-1. Create the Turborepo monorepo.
-2. Configure Bun workspaces.
-3. Create apps/web using Next.js App Router and TailwindCSS.
-4. Create apps/api using NestJS runnable with Bun where compatible.
-5. Create apps/worker for scheduled jobs.
-6. Create shared packages: auth, database, config, contracts, media, emails, eslint-config, typescript-config.
-7. Add root turbo.json with dev, build, lint, typecheck, test, db:migrate, and db:seed tasks.
-8. Add Docker Compose for PostgreSQL and Redis.
-9. Add .env.example with all required environment variables.
-10. Add README with local development instructions.
+1. Create root `DESIGN.md` with design source, design principles, tokens, page specs, component specs, and accepted deviations table.
+2. Create `docs/progress/` with README, checklist, decisions, blockers, handoff, and session-log files.
+3. Create the Turborepo monorepo.
+4. Configure pnpm workspaces.
+5. Create apps/web using Next.js App Router and TailwindCSS.
+6. Add shadcn/ui-style local components, Radix UI primitives, lucide-react, and packages/ui.
+7. Create apps/api using NestJS running on Node.js 24 LTS.
+8. Create apps/worker for scheduled jobs.
+9. Create shared packages: auth, database, config, contracts, media, emails, logger, biome-config, typescript-config.
+10. Add root turbo.json with dev, build, lint, typecheck, test, db:migrate, and db:seed tasks.
+11. Add Docker Compose for PostgreSQL and Redis.
+12. Add .env.example with all required environment variables.
+13. Add README with local development instructions.
 
 Acceptance criteria for Phase 0:
-- bun install works.
-- bun run dev starts web/API where possible.
-- bun run build works or has documented pending blockers.
+- Root `DESIGN.md` exists and lists MVP pages, components, design tokens, and accepted-deviation process.
+- `docs/progress/checklist.md` exists and includes all phases.
+- `docs/progress/handoff.md` exists and shows current focus, next actions, and validation status.
+- pnpm install works.
+- pnpm dev starts web/API where possible.
+- pnpm build works or has documented pending blockers.
 - docker compose starts PostgreSQL and Redis.
 - No secrets are committed.
 
@@ -3474,17 +3752,21 @@ Acceptance criteria for Phase 4:
 - Archived and blocked chapters do not expose content to readers.
 
 Phase 5 - Frontend Public Pages:
-1. Convert the provided Google Stitch GUI into production Next.js/Tailwind components.
-2. Build responsive layout.
-3. Build homepage/feed page.
-4. Build story detail page.
-5. Build chapter reading page.
-6. Build author profile page.
-7. Build genre page.
-8. Build tag page.
-9. Build search page with filters.
-10. Build locked chapter state.
-11. Add SEO metadata, Open Graph tags, canonical URLs, and sitemap.
+1. Read `DESIGN.md` and follow its page/component specifications.
+2. Convert the provided Google Stitch GUI into production Next.js/Tailwind components.
+3. Build reusable shadcn/ui-style components in packages/ui using Radix UI primitives where accessibility behavior is needed.
+4. Use lucide-react for icons.
+5. Build responsive layout.
+6. Build homepage/feed page.
+7. Build story detail page.
+8. Build chapter reading page.
+9. Build author profile page.
+10. Build genre page.
+11. Build tag page.
+12. Build search page with filters.
+13. Build locked chapter state.
+14. Add SEO metadata, Open Graph tags, canonical URLs, and sitemap.
+15. Update `DESIGN.md` if any frontend implementation deviates from the design reference.
 
 Acceptance criteria for Phase 5:
 - Public story pages render useful content server-side.
@@ -3497,7 +3779,7 @@ Phase 6 - Author Dashboard:
 2. Build author dashboard.
 3. Build story list, create, and edit pages.
 4. Build chapter list, create, and edit pages.
-5. Add restricted rich-text editor.
+5. Add restricted rich-text editor using TipTap/ProseMirror.
 6. Add chapter schedule form for early_access_at and public_at.
 7. Add publish-now and archive actions.
 8. Add basic analytics page.
@@ -3616,6 +3898,7 @@ Acceptance criteria for Phase 12:
 - No known blocker bugs remain.
 
 Coding standards:
+- Follow `DESIGN.md` for frontend and shared UI implementation.
 - Use TypeScript everywhere.
 - Prefer explicit DTOs and validation schemas.
 - Keep domain services testable.
@@ -3628,9 +3911,9 @@ Coding standards:
 - Update README/docs when setup changes.
 
 Definition of done:
-A task is done only when code is implemented, typed, linted, tested where appropriate, documented if configuration changed, and accepted against the criteria above. Do not mark incomplete placeholders as done. If a feature cannot be completed because credentials or external accounts are missing, create a safe stub, document the missing requirement, and keep the app runnable.
+A task is done only when code is implemented, typed, linted, tested where appropriate, documented if configuration changed, `DESIGN.md` is updated for UI/design changes, progress docs are updated, and the task is accepted against the criteria above. Do not mark incomplete placeholders as done. If a feature cannot be completed because credentials or external accounts are missing, create a safe stub, document the missing requirement in `docs/progress/blockers.md`, and keep the app runnable.
 
-Start with Phase 0 and proceed phase by phase. Before beginning each phase, inspect the existing repository state. Do not overwrite working code unnecessarily. After each phase, summarize what changed, what commands were run, what passed, what failed, and what remains.
+Start with Phase 0 and proceed phase by phase. Before beginning each phase, inspect the existing repository state, root `DESIGN.md`, and `docs/progress/*`. Do not overwrite working code unnecessarily. After each phase, update `docs/progress/checklist.md`, `docs/progress/session-log.md`, and `docs/progress/handoff.md`, then summarize what changed, what commands were run, what passed, what failed, and what remains.
 ```
 
 ### Short AI Agent Prompt
@@ -3640,9 +3923,9 @@ Use this shorter version when the agent already has the full spec in context.
 ```text
 Implement the MVP web novel platform from the attached SPEC-001 architecture document.
 
-Use Turborepo + Bun workspaces. Create apps/web, apps/api, apps/worker and shared packages auth, database, config, contracts, media, emails, eslint-config, and typescript-config.
+Use Node.js 24 LTS, Turborepo, and pnpm workspaces. Create apps/web, apps/api, apps/worker and shared packages auth, database, config, contracts, ui, media, emails, logger, biome-config, and typescript-config.
 
-Use Next.js App Router + TailwindCSS for the frontend, Bun + NestJS for the backend API, PostgreSQL with Prisma preferred for data, Better Auth for auth, Cloudinary behind a MediaStorageService for MVP media, PostgreSQL full-text search for MVP search, and Stripe-ready tables/webhook with STRIPE_ENABLED=false by default.
+Use Next.js App Router + TailwindCSS for the frontend, shadcn/ui-style local components + Radix UI primitives + lucide-react for UI, TipTap/ProseMirror for chapter editing, Node.js 24 LTS + NestJS for the backend API, PostgreSQL with Prisma preferred for data, Better Auth for auth, Cloudinary behind a MediaStorageService for MVP media, PostgreSQL full-text search for MVP search, and Stripe-ready tables/webhook with STRIPE_ENABLED=false by default.
 
 Build phase by phase:
 1. Foundation monorepo, Docker Compose, env validation, CI scripts.
@@ -3660,14 +3943,16 @@ Build phase by phase:
 13. Security hardening, tests, and deployment docs.
 
 Critical constraints:
+- Follow root `DESIGN.md` for UI/page/component behavior and document deviations there.
 - Never expose unauthorized chapter content.
 - Enforce authorization server-side.
 - Do not activate real Stripe checkout while STRIPE_ENABLED=false.
 - Keep provider-specific code behind adapters.
 - Public story, author, genre, tag, and public chapter pages must be SEO-friendly.
 - Apps must not import other apps directly; use shared packages only.
+- Maintain `docs/progress/checklist.md`, `docs/progress/handoff.md`, `docs/progress/decisions.md`, `docs/progress/blockers.md`, and `docs/progress/session-log.md` for cross-agent continuity.
 
-After each phase, run lint, typecheck, tests where available, and build. Report what changed, commands run, pass/fail status, and remaining blockers.
+After each phase, run lint, typecheck, tests where available, and build. Update `DESIGN.md` when UI/design behavior changed, update `docs/progress/*` with short notes, then report what changed, commands run, pass/fail status, and remaining blockers.
 ```
 
 ## Need Professional Help in Developing Your Architecture?
