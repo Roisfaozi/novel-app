@@ -1,0 +1,24 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Placeholder schema ────────────────────────────────────────────
+// Full schema will be implemented in Phase 1 (Database).
+// This minimal model ensures Prisma generates a valid client.
+
+model UserProfile {
+  userId      String   @id @map("user_id")
+  displayName String   @map("display_name") @db.VarChar(80)
+  username    String   @unique @db.VarChar(40)
+  role        String   @default("reader") @db.VarChar(20)
+  status      String   @default("active") @db.VarChar(20)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+
+  @@map("user_profiles")
+}
