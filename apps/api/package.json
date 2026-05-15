@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@app/auth": "workspace:*",
     "@app/config": "workspace:*",
     "@app/contracts": "workspace:*",
     "@app/logger": "workspace:*",

@@ -2,8 +2,10 @@
   "extends": "@app/typescript-config/nestjs.json",
   "compilerOptions": {
     "outDir": "./dist",
+    "rootDir": "../../",
     "baseUrl": ".",
     "paths": {
+      "@app/auth": ["../../packages/auth/src"],
       "@app/typescript-config/*": ["../../packages/typescript-config/*"],
       "@app/contracts": ["../../packages/contracts/src"],
       "@app/config": ["../../packages/config/src"],
@@ -11,5 +13,11 @@
       "@app/database": ["../../packages/database/src"]
     }
   },
-  "include": ["src", "../../packages/*/src"]
+  "include": [
+    "src",
+    "../../packages/auth/src/**/*",
+    "../../packages/config/src/**/*",
+    "../../packages/contracts/src/**/*",
+    "../../packages/database/src/**/*"
+  ]
 }
