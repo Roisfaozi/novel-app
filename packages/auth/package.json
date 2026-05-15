@@ -9,7 +9,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "better-auth": "^1.2.8"
+    "@app/config": "workspace:*",
+    "@app/contracts": "workspace:*",
+    "@app/database": "workspace:*",
+    "better-auth": "^1.6.11"
   },
   "devDependencies": {
     "@app/typescript-config": "workspace:*",

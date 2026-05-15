@@ -35,6 +35,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@app/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
       '@app/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -81,6 +84,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@app/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
       '@app/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -90,6 +96,9 @@ importers:
       '@app/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      better-auth:
+        specifier: ^1.6.11
+        version: 1.6.11(@prisma/client@6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3))(next@15.5.18(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(prisma@6.19.3(typescript@5.9.3))(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       lucide-react:
         specifier: ^0.513.0
         version: 0.513.0(react@19.2.6)
@@ -152,8 +161,17 @@ importers:
 
   packages/auth:
     dependencies:
+      '@app/config':
+        specifier: workspace:*
+        version: link:../config
+      '@app/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@app/database':
+        specifier: workspace:*
+        version: link:../database
       better-auth:
-        specifier: ^1.2.8
+        specifier: ^1.6.11
         version: 1.6.11(@prisma/client@6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3))(next@15.5.18(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(prisma@6.19.3(typescript@5.9.3))(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
     devDependencies:
       '@app/typescript-config':
