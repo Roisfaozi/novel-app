@@ -142,3 +142,39 @@
 - ✅ Uploaded assets are prepared to persist in `media_assets`
 - ⚠️ Live avatar and story cover uploads were not verified because Cloudinary credentials are missing
 - ⚠️ Validation was run on Node `20.11.1`; target runtime remains Node 24 LTS
+
+## Session 5 — 2026-05-16
+
+**Agent:** AI coding agent
+**Phase:** 4 — Story and Chapter APIs
+
+### Completed
+
+- Added shared Phase 4 DTO schemas in `packages/contracts`
+- Implemented author profile create/update APIs in `apps/api/src/story`
+- Implemented author story and chapter management APIs with ownership checks
+- Implemented chapter content sanitizing, plain-text extraction, word count, and reading time persistence
+- Implemented public author, story, chapter, genre, tag, home feed, and search APIs
+- Implemented chapter access checks for public, owner, moderator/admin, subscription, and test-grant cases
+- Added audit logs for author profile, story, and chapter mutations
+
+### Validation Results
+
+- `pnpm lint`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+- `pnpm build`: ✅ pass
+- `pnpm test`: ⚪ no test tasks defined yet
+
+### Key Decisions
+
+- Reuse Zod-backed DTO schemas from `packages/contracts` and parse them in Nest controllers
+- Return locked early-access chapter metadata with `contentHtml` and `contentText` set to `null`
+- Keep story counters refreshed after chapter mutations so worker and feed phases inherit consistent data
+
+### Acceptance Snapshot
+
+- ✅ Draft and scheduled chapters are not exposed by public chapter reads
+- ✅ Early-access chapter bodies are only returned when access rules allow them
+- ✅ Archived and blocked chapters do not expose content to public readers
+- ✅ Author-only routes enforce ownership server-side
+- ⚠️ Phase 4 flows were not exercised with integration or E2E tests yet

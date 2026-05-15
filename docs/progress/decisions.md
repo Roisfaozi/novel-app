@@ -17,3 +17,6 @@
 | 2026-05-16 | Validate avatars up to 5MB and story covers up to 10MB | Keeps upload limits practical for MVP while enforcing server-side rejection before provider upload |
 | 2026-05-16 | Expose media upload routes under author-only API endpoints | Keeps upload authorization server-side and avoids app-to-app imports |
 | 2026-05-16 | Cap multipart transport uploads at 10MB in the API layer | Rejects oversized files earlier while still allowing the largest supported story cover uploads |
+| 2026-05-16 | Keep Phase 4 DTO schemas in `packages/contracts` and parse them in API controllers | Reuses domain validation across apps without placing business rules inside React or Nest controllers |
+| 2026-05-16 | Return locked early-access chapter metadata with null content | Supports future locked-reader UI without leaking chapter body in HTML or API responses |
+| 2026-05-16 | Treat active grants and active subscriptions the same in chapter access checks | Matches the monetization-ready architecture and future admin test-grant acceptance criteria |

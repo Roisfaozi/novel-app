@@ -39,14 +39,14 @@
 | P3-004 | Media | Upload validation | needs_review | agent | MIME, size, and dimension validation now runs before provider upload | 2026-05-16 |
 | P3-005 | Media | Upload endpoints | needs_review | agent | Author avatar and story cover endpoints are wired behind auth guards | 2026-05-16 |
 | P3-006 | Media | Store media metadata | needs_review | agent | Uploaded assets persist to media_assets and link to profile or story | 2026-05-16 |
-| P4-001 | Story/Chapter | Author profile CRUD | not_started | — | — | — |
-| P4-002 | Story/Chapter | Story CRUD | not_started | — | — | — |
-| P4-003 | Story/Chapter | Chapter CRUD | not_started | — | — | — |
-| P4-004 | Story/Chapter | Chapter content storage | not_started | — | — | — |
-| P4-005 | Story/Chapter | Chapter access service | not_started | — | — | — |
-| P4-006 | Story/Chapter | Public read APIs | not_started | — | — | — |
-| P4-007 | Story/Chapter | Author management APIs | not_started | — | — | — |
-| P4-008 | Story/Chapter | Audit logs | not_started | — | — | — |
+| P4-001 | Story/Chapter | Author profile CRUD | needs_review | agent | Create and update author profile APIs are implemented | 2026-05-16 |
+| P4-002 | Story/Chapter | Story CRUD | needs_review | agent | Author story create, list, get, and update APIs are implemented | 2026-05-16 |
+| P4-003 | Story/Chapter | Chapter CRUD | needs_review | agent | Author chapter create, list, get, update, publish, and archive APIs are implemented | 2026-05-16 |
+| P4-004 | Story/Chapter | Chapter content storage | needs_review | agent | Editor JSON, sanitized HTML, plain text, words, and reading time now persist | 2026-05-16 |
+| P4-005 | Story/Chapter | Chapter access service | needs_review | agent | Early-access access logic now checks role, ownership, subscriptions, and grants | 2026-05-16 |
+| P4-006 | Story/Chapter | Public read APIs | needs_review | agent | Public author, story, chapter, genre, tag, home feed, and search APIs are implemented | 2026-05-16 |
+| P4-007 | Story/Chapter | Author management APIs | needs_review | agent | Author routes enforce ownership and author role server-side | 2026-05-16 |
+| P4-008 | Story/Chapter | Audit logs | needs_review | agent | Author profile, story, and chapter mutations now write audit records | 2026-05-16 |
 | P5-001 | Frontend | Public homepage/feed | not_started | — | — | — |
 | P5-002 | Frontend | Story detail page | not_started | — | — | — |
 | P5-003 | Frontend | Chapter reading page | not_started | — | — | — |
