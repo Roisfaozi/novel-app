@@ -286,3 +286,32 @@ Avatar photos use `{rounded.full}` (perfect circles) at 36px or 40px. Product UI
 - Form validation states beyond `{component.text-input-focused}` are not extracted — error / success states would need a sign-up or booking flow to confirm.
 - The actual booking widget surface (cal.com/{username}) is the product, not a marketing surface; its spec is out of scope.
 - Avatar photos in testimonial sections sometimes carry pastel circular fills with initials instead of photographs; both treatments coexist on the same page.
+
+---
+
+## Platform Implementation Notes
+
+> Bagian ini khusus untuk proyek web novel ini. Semua yang di atas adalah design spec sumber; bagian ini adalah mapping ke kode.
+
+### Component Mapping (`packages/ui`)
+
+| DESIGN.md Component | File di `packages/ui` | Status |
+|---|---|---|
+| `button-primary`, `button-secondary` | `src/button.tsx` | ✅ done |
+| `feature-card` | `src/card.tsx` | ✅ done |
+| `text-input` | `src/input.tsx` | ✅ done |
+| `badge-pill` | `src/badge.tsx` | ✅ done |
+| Story card (`product-mockup-card` adaptation) | `src/story-card.tsx` | planned |
+| Locked chapter callout | `src/locked-chapter.tsx` | planned |
+
+### Token Mapping (TailwindCSS v4 `@theme`)
+
+Design tokens di atas dipetakan ke CSS custom properties di `apps/web/app/globals.css` via `@theme { ... }`. Nama token mengikuti pola: `{colors.ink}` → `--color-ink`, `{rounded.md}` → `--radius-md`, dst.
+
+### Accepted Deviations
+
+| Tanggal | Area | Deviasi | Alasan |
+|---|---|---|---|
+| 2026-05-16 | Typography | Inter dipakai sebagai substitute Cal Sans | Cal Sans adalah font proprietary Cal.com. Inter 600 dengan negative tracking adalah substitute yang sudah didokumentasikan di bagian **Known Gaps** di atas. |
+| 2026-05-16 | Product chrome | Tidak ada calendar/scheduling widget | Platform ini adalah web novel. Fragment produk yang di-embed di cards adalah story cards dan chapter reader, bukan calendar widget. |
+
