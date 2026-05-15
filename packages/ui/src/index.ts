@@ -1,5 +1,5 @@
-export { Badge, type BadgeProps, badgeVariants } from "./badge.js";
-export { Button, type ButtonProps, buttonVariants } from "./button.js";
-export { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./card.js";
-export { Input } from "./input.js";
-export { cn } from "./lib/utils.js";
+export { Badge, type BadgeProps, badgeVariants } from "./badge";
+export { Button, type ButtonProps, buttonVariants } from "./button";
+export { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./card";
+export { Input } from "./input";
+export { cn } from "./lib/utils";
