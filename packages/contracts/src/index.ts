@@ -90,3 +90,72 @@ export interface ApiError {
   error?: string;
   details?: unknown;
 }
+
+// ─── Shared Validation Schemas ────────────────────────────────────
+
+import { z } from "zod";
+
+export const paginationQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(50).default(12),
+  cursor: z.string().uuid().optional(),
+});
+
+export const authorProfileInputSchema = z.object({
+  penName: z.string().trim().min(2).max(80),
+  slug: z.string().trim().min(2).max(100),
+  bio: z.string().trim().max(2000).optional().or(z.literal("")),
+  websiteUrl: z.string().trim().url().max(300).optional().or(z.literal("")),
+  countryCode: z.string().trim().length(2).optional().or(z.literal("")),
+});
+
+export const storyInputSchema = z.object({
+  title: z.string().trim().min(2).max(180),
+  slug: z.string().trim().min(2).max(220).optional().or(z.literal("")),
+  subtitle: z.string().trim().max(220).optional().or(z.literal("")),
+  description: z.string().trim().min(20).max(10000),
+  languageCode: z.string().trim().min(2).max(10).default("en"),
+  maturityRating: z.enum(MATURITY_RATINGS).default("general"),
+  storyStatus: z.enum(STORY_STATUSES).default("draft"),
+  publicationStatus: z.enum(PUBLICATION_STATUSES).default("draft"),
+  copyrightNotice: z.string().trim().max(500).optional().or(z.literal("")),
+  primaryGenreId: z.string().uuid().optional().nullable(),
+  genreIds: z.array(z.string().uuid()).max(5).default([]),
+  tags: z.array(z.string().trim().min(1).max(80)).max(10).default([]),
+  coverMediaId: z.string().uuid().optional().nullable(),
+});
+
+export const chapterInputSchema = z.object({
+  chapterNumber: z.coerce.number().int().min(1),
+  title: z.string().trim().min(1).max(180),
+  slug: z.string().trim().min(1).max(220).optional().or(z.literal("")),
+  summary: z.string().trim().max(2000).optional().or(z.literal("")),
+  accessTier: z.enum(ACCESS_TIERS).default("public"),
+  editorJson: z.unknown().optional().nullable(),
+  contentHtml: z.string().trim().max(500000).optional().or(z.literal("")),
+  earlyAccessAt: z.coerce.date().optional().nullable(),
+  publicAt: z.coerce.date().optional().nullable(),
+});
+
+export const chapterPublishInputSchema = z.object({
+  mode: z.enum(["now", "schedule"]).default("now"),
+});
+
+export const searchStoriesQuerySchema = z.object({
+  query: z.string().trim().max(120).optional(),
+  genre: z.string().trim().max(100).optional(),
+  tag: z.string().trim().max(100).optional(),
+  language: z.string().trim().max(10).optional(),
+  storyStatus: z.enum(STORY_STATUSES).optional(),
+  maturityRating: z.enum(MATURITY_RATINGS).optional(),
+  updatedWithinDays: z.coerce.number().int().min(1).max(365).optional(),
+  minChapterCount: z.coerce.number().int().min(0).max(10000).optional(),
+  sort: z.enum(["newest", "updated"]).default("updated"),
+  limit: z.coerce.number().int().min(1).max(50).default(12),
+  cursor: z.string().uuid().optional(),
+});
+
+export type AuthorProfileInput = z.infer<typeof authorProfileInputSchema>;
+export type StoryInput = z.infer<typeof storyInputSchema>;
+export type ChapterInput = z.infer<typeof chapterInputSchema>;
+export type ChapterPublishInput = z.infer<typeof chapterPublishInputSchema>;
+export type SearchStoriesQuery = z.infer<typeof searchStoriesQuerySchema>;
