@@ -2,43 +2,38 @@
 
 ## Current focus
 
-Phase 0 Foundation complete — ready to begin Phase 1 Database.
+Phase 2 Auth complete — ready to begin Phase 3 Media.
 
 ## Completed since last handoff
 
-- Full monorepo scaffold with Turborepo + pnpm workspaces
-- All 3 apps created (web, api, worker) and building successfully
-- All shared packages created (config, contracts, logger, database, auth, media, emails, ui, typescript-config)
-- Docker Compose for PostgreSQL (port 5433) + Redis (port 6380), both healthy
-- DESIGN.md with tokens, page specs, component specs, accepted deviations
-- Progress tracking docs initialized
-- Biome v2.4.15 configured with Tailwind CSS directives, lint passes clean
-- Husky + Commitlint + lint-staged configured
-- README.md with local development instructions
-- pnpm install, pnpm build, pnpm lint, pnpm format all pass
+- Better Auth configured in `packages/auth` with Prisma adapter and shared session helpers
+- `user_profiles` now auto-create on signup through a Better Auth database hook
+- Next auth routes mounted at `/api/auth/[...all]`
+- Auth UI added for register, login, forgot password, reset password, verify email, and dashboard
+- API auth endpoints added for `/auth/me`, `/auth/author-only`, and `/auth/admin-only`
+- Role guards and disabled-user checks now enforce server-side authorization in Nest
+- Shared package imports and stale emitted artifacts were cleaned up so monorepo builds pass again
 
 ## In progress
 
-- None — Phase 0 complete
+- None
 
 ## Blocked
 
-- None
+- Local validation is still running on Node 20.11.1 even though the repo target is Node 24 LTS
 
 ## Next recommended actions
 
-1. Begin Phase 1: Implement full Prisma schema from ARCHITECT.md
-2. Add Better Auth tables
-3. Add all domain tables (user_profiles through audit_logs)
-4. Add indexes and unique constraints
-5. Add seed script for default genres
-6. Run migration against local PostgreSQL
+1. Begin Phase 3: implement `MediaStorageService` adapters and upload validation
+2. Add avatar and story cover upload endpoints using the shared auth guards
+3. Persist uploaded asset metadata in `media_assets`
+4. Re-run the same validation suite on Node 24 before release signoff
 
 ## Validation run
 
 - `pnpm install`: ✅ pass
-- `pnpm format:check`: ✅ pass
-- `pnpm lint`: ✅ pass (30 files, 0 errors)
-- `pnpm typecheck`: not run (individual packages typecheck via build)
-- `pnpm build`: ✅ pass (3/3 tasks successful)
-- `docker compose up`: ✅ pass (PostgreSQL + Redis healthy)
+- `pnpm lint`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+- `pnpm build`: ✅ pass
+- `pnpm test`: ⚪ no test tasks are defined yet
+- Note: every command warns that the current shell is Node `20.11.1` while `package.json` targets Node `>=24.0.0`

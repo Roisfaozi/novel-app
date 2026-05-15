@@ -24,15 +24,15 @@
 | P1-004 | Database | Add indexes and constraints | done | agent | Slugs, unique constraints, and indexes added | 2026-05-16 |
 | P1-005 | Database | Add seed script | done | agent | 17 default genres seeded successfully | 2026-05-16 |
 | P1-006 | Database | Add database exports | done | agent | Prisma client and types exported from index.ts | 2026-05-16 |
-| P2-001 | Auth | Configure Better Auth | not_started | — | — | — |
-| P2-002 | Auth | Mount auth routes in web | not_started | — | — | — |
-| P2-003 | Auth | Email/password registration | not_started | — | — | — |
-| P2-004 | Auth | Email verification stubs | not_started | — | — | — |
-| P2-005 | Auth | Optional Google OAuth | not_started | — | — | — |
-| P2-006 | Auth | Create user_profiles on register | not_started | — | — | — |
-| P2-007 | Auth | API session validation | not_started | — | — | — |
-| P2-008 | Auth | Role guards | not_started | — | — | — |
-| P2-009 | Auth | User status checks | not_started | — | — | — |
+| P2-001 | Auth | Configure Better Auth | done | agent | Better Auth uses Prisma adapter with shared session helpers | 2026-05-16 |
+| P2-002 | Auth | Mount auth routes in web | done | agent | Next auth catch-all route now serves Better Auth endpoints | 2026-05-16 |
+| P2-003 | Auth | Email/password registration | done | agent | Register, login, logout, dashboard, and reset request flows work | 2026-05-16 |
+| P2-004 | Auth | Email verification stubs | done | agent | Verification links are logged through safe MVP console hooks | 2026-05-16 |
+| P2-005 | Auth | Optional Google OAuth | done | agent | Google sign-in button appears only when both env vars exist | 2026-05-16 |
+| P2-006 | Auth | Create user_profiles on register | done | agent | Database hook creates unique default profiles for new users | 2026-05-16 |
+| P2-007 | Auth | API session validation | done | agent | API guard resolves Better Auth sessions from request headers | 2026-05-16 |
+| P2-008 | Auth | Role guards | done | agent | Author and admin routes now enforce server-side role checks | 2026-05-16 |
+| P2-009 | Auth | User status checks | done | agent | Disabled profiles are blocked by dashboard and API auth guard | 2026-05-16 |
 | P3-001 | Media | MediaStorageService interface | done | agent | Interface defined in packages/media | 2026-05-16 |
 | P3-002 | Media | CloudinaryMediaStorageService | not_started | — | — | — |
 | P3-003 | Media | S3Compatible placeholder | not_started | — | — | — |

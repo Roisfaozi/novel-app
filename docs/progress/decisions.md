@@ -8,3 +8,8 @@
 | 2026-05-16 | Use Biome instead of ESLint+Prettier | Architecture spec recommends Biome for formatting and fast linting |
 | 2026-05-16 | Brand name "NovelHive" | Working product name distinct from Cal.com design source |
 | 2026-05-16 | Use pnpm onlyBuiltDependencies | pnpm 10 requires explicit approval for build scripts; configured for Prisma/esbuild/sharp |
+| 2026-05-16 | Create user_profiles in Better Auth database hook | Keeps auth user creation centralized and ensures profiles exist for email and OAuth signups |
+| 2026-05-16 | Resolve auth envs safely at runtime in shared package | Next app builds from `apps/web` and should not fail if repo-root env files are not loaded at compile time |
+| 2026-05-16 | Remove generated JS and DTS artifacts from `packages/*/src` | Stale emitted files caused Next to resolve outdated code instead of live TypeScript sources |
+| 2026-05-16 | Use extensionless internal imports in shared source packages | Source-first imports work for Next bundling and avoid dependence on emitted sibling `.js` files |
+| 2026-05-16 | Narrow app tsconfig include globs to required shared sources | Prevents worker and API builds from compiling unrelated UI files and JSX |

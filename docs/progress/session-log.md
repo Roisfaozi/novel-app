@@ -70,3 +70,40 @@
 - Use `uuid()` for all primary keys in domain tables (stories, chapters) for scalability
 - Use Better Auth's standard `id` (String) for core auth tables to maintain compatibility
 - Implemented `upsert` in seed script to ensure it can be run multiple times without failure
+
+## Session 3 — 2026-05-16
+
+**Agent:** AI coding agent
+**Phase:** 2 — Authentication
+
+### Completed
+
+- Implemented shared Better Auth config in `packages/auth` with Prisma adapter and shared session/profile helpers
+- Added automatic `user_profiles` creation with unique usernames via Better Auth database hooks
+- Mounted web auth routes at `/api/auth/[...all]`
+- Added register, login, forgot-password, reset-password, verify-email, and dashboard pages in `apps/web`
+- Added API auth guard, role guard, current-user decorator, and verification endpoints in `apps/api`
+- Cleaned monorepo build config and removed stale generated source artifacts that were breaking Next and TypeScript builds
+
+### Validation Results
+
+- `pnpm install`: ✅ pass
+- `pnpm lint`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+- `pnpm build`: ✅ pass
+- `pnpm test`: ⚪ no test tasks defined yet
+
+### Key Decisions
+
+- Use Better Auth database hooks to bootstrap app-owned profiles during auth user creation
+- Keep shared auth env resolution runtime-safe so Next builds do not depend on repo-root env loading
+- Use extensionless source imports in shared packages to keep Next and TypeScript resolution aligned
+
+### Acceptance Snapshot
+
+- ✅ User can register, log in, log out, and request password reset
+- ✅ Current user can be resolved by API via `/auth/me`
+- ✅ Author-only routes reject normal readers via `/auth/author-only`
+- ✅ Admin-only routes reject non-admin users via `/auth/admin-only`
+- ✅ Disabled profiles are rejected server-side by auth guards and dashboard checks
+- ⚠️ Validation was run on Node `20.11.1`; target runtime remains Node 24 LTS
