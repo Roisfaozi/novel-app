@@ -1,0 +1,3685 @@
+# SPEC-001-Web-Novel-MVP-Architecture
+
+## Background
+
+The platform is an MVP web novel publishing and reading application similar to Wattpad/Patreon-style creator subscriptions. Registered users can read public stories, publish their own stories, organize stories by genre/category/tags, discover stories through feeds and search filters, and subscribe to individual authors for early chapter access.
+
+The MVP should prioritize essential functionality over long-term platform complexity because the product may be rebuilt after traction is proven. The architecture should therefore be simple enough for contractors to implement quickly, while still using production-safe choices for payments, authentication, database integrity, SEO, and AWS deployment.
+
+Assumptions for this draft:
+
+- Node.js 24 LTS is the backend runtime.
+- pnpm workspaces will be used as the package manager/workspace mechanism.
+- Turborepo will be used as the monorepo build/task orchestration tool.
+- The frontend will be a responsive SSR/SSG web app, not a native mobile app.
+- Existing Google Stitch GUI output will be converted into production frontend components.
+- Public story, author, genre, and chapter pages must be indexable by search engines.
+- Monetization is author-level subscription access, not per-chapter purchase in MVP.
+- Authors can schedule chapters for early-access subscribers first, then public readers later.
+
+## Requirements
+
+### Must Have
+
+- User registration, login, logout, password reset, and account profile.
+- Reader accounts can browse, search, read, bookmark, and track reading progress.
+- Author accounts can create stories, edit metadata, upload cover images, create chapters, save drafts, publish chapters, and schedule release dates.
+- Stories must support title, description, cover image, language, maturity rating, status, genres, tags, and author ownership.
+- Chapters must support draft, scheduled, early-access, public, and archived states.
+- Chapter access rules must support:
+  - Public chapter access.
+  - Subscriber-only early access.
+  - Automatic public release at a configured future date.
+
+- Discovery must include genre feeds, tag pages, author pages, search, sorting, and advanced filters.
+- Feed algorithm must support MVP ranking by recency, popularity, completion status, genre relevance, and reader engagement.
+- Stripe integration must allow readers to subscribe to an author's monthly pass.
+- Authors must be able to onboard for payouts and manage monetization status.
+- Platform admin must be able to moderate users, stories, chapters, genres, tags, and reports.
+- Application must run on AWS hosting.
+- Public content pages must be SEO-friendly and readable without JavaScript where practical.
+- Web app must be responsive for desktop, tablet, and smartphone browsers.
+
+### Should Have
+
+- Library/bookmark system.
+- Continue-reading list.
+- Reading history and chapter progress tracking.
+- Story analytics for authors: reads, followers, subscribers, conversion, chapter performance.
+- Basic content reporting and takedown workflow.
+- Sitemap generation for public stories, author pages, genre pages, and public chapters.
+- Email notifications for password reset, subscription confirmation, and new chapter release.
+- Basic rate limiting, abuse prevention, and audit logs.
+
+### Could Have
+
+- Comments on chapters.
+- Reader ratings or likes.
+- Personalized recommendations.
+- Author announcements/posts.
+- Reading themes and font preferences.
+- Multi-language UI.
+- Full-text search typo tolerance.
+
+### Won't Have in MVP
+
+- Native iOS or Android apps.
+- In-app virtual currency.
+- Per-chapter micropayments.
+- Complex recommendation machine learning.
+- Collaborative writing tools.
+- Advanced DRM.
+- Audiobooks.
+- Real-time chat.
+
+## Method - Initial Architecture Direction
+
+### Recommended MVP Stack
+
+| Layer              | MVP Recommendation                                                                   | Cloud-Ready Direction                                                                                              | Reason                                                                                                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend           | Next.js + TailwindCSS, deploy first to Vercel, Netlify, or Cloudflare Pages          | AWS Amplify Hosting, CloudFront, GCP Cloud Run, Azure Static Web Apps/App Service                                  | SEO-friendly SSR/SSG pages for public content, easy MVP deployment, portable container/build output.                                                                                   |
+| Backend API        | Node.js 24 LTS + NestJS                                                              | Containerized Node.js/NestJS service deployable to AWS ECS Fargate/App Runner, GCP Cloud Run, Azure Container Apps | Node.js 24 is an active LTS runtime and is the most compatible production choice for NestJS, SDKs, hosting providers, and contractors.                                                 |
+| API Framework Note | NestJS running on Node.js 24 LTS                                                     | Keep code compatible with standard Node.js APIs and avoid runtime-specific assumptions                             | NestJS is designed for Node.js, so Node.js 24 LTS reduces runtime compatibility risk for libraries, observability, deployment, and maintenance.                                        |
+| Database           | PostgreSQL, initially hosted on Neon, Supabase, Railway, Render, or managed Postgres | Amazon RDS PostgreSQL, Cloud SQL for PostgreSQL, Azure Database for PostgreSQL                                     | Relational integrity for stories, chapters, releases, subscriptions, payments, and moderation.                                                                                         |
+| ORM / migrations   | Prisma or Drizzle                                                                    | Same                                                                                                               | Type-safe schema, migrations, seed scripts, and easy contractor handoff. Drizzle is lighter; Prisma is more familiar to many teams.                                                    |
+| Cache / jobs       | Upstash Redis, managed Redis, or simple scheduled cron for MVP                       | AWS ElastiCache/MemoryDB, SQS, EventBridge, GCP Cloud Tasks, Azure Queue/Functions                                 | Feed caching, scheduled chapter release, async email, Stripe webhook retries.                                                                                                          |
+| Object storage     | Cloudinary for MVP images                                                            | S3-compatible adapter supporting Amazon S3, MinIO, RustFS, Cloudflare R2, DigitalOcean Spaces                      | MVP uses Cloudinary for cover/avatar uploads and transformations; storage access should be wrapped behind a `MediaStorageService` interface.                                           |
+| Search             | PostgreSQL full-text search for MVP                                                  | OpenSearch, Meilisearch, Typesense, or Algolia later                                                               | Avoids extra infrastructure early while supporting title, author, genre, tag, and chapter search.                                                                                      |
+| Payments           | Stripe-ready but disabled at launch                                                  | Stripe Billing + Stripe Connect in supported countries only                                                        | Build data model and webhook endpoints now; hide monetization activation until legal/payout setup is ready.                                                                            |
+| Hosting            | Vercel/Netlify/Cloudflare first                                                      | AWS/GCP/Azure container and managed DB deployment                                                                  | Fastest MVP launch while keeping infrastructure portable.                                                                                                                              |
+| Auth               | Better Auth with PostgreSQL-backed sessions                                          | Can later integrate OIDC/SAML or migrate to Cognito/Auth0/Clerk if needed                                          | Better Auth works inside the app, supports Next.js integration, and has a NestJS integration path for API route protection.                                                            |
+| Monorepo           | Turborepo + pnpm workspaces                                                          | Same for AWS/GCP/Azure deployment pipelines                                                                        | Turborepo coordinates builds, tests, linting, caching, and task dependencies across `web`, `api`, `worker`, and shared packages. pnpm provides fast, deterministic workspace installs. |
+| Logging            | Structured JSON logging with Pino-compatible logger                                  | Ship logs to provider logs first; later centralize in CloudWatch, Datadog, Grafana Loki, OpenSearch, or similar    | Simple MVP logging that works locally, in containers, and across cloud providers. Use correlation/request IDs for tracing API, worker, and frontend calls.                             |
+| Code quality       | Biome + TypeScript + Husky/lint-staged + Commitlint                                  | Same across local, CI, and cloud deployment pipelines                                                              | Biome handles formatting and fast linting. Husky enforces pre-commit and commit-msg checks. Commitlint keeps commit history clean and automation-friendly.                             |
+
+### MVP System Context
+
+```plantuml
+@startuml
+actor Reader
+actor Author
+actor Admin
+
+rectangle "Web Novel Platform" {
+  [SSR Web Frontend]
+  [Node.js 24 + NestJS API]
+  [Admin Console]
+  [Feed/Search Service]
+  [Chapter Release Worker]
+  [Stripe Webhook Handler]
+}
+
+database "PostgreSQL" as DB
+cloud "Cloudinary MVP
+S3-compatible later" as Media
+cloud "Stripe Billing + Connect
+Disabled until launch-ready" as Stripe
+queue "Cron/Queue MVP
+Cloud queue later" as Queue
+
+Reader --> [SSR Web Frontend]
+Author --> [SSR Web Frontend]
+Admin --> [Admin Console]
+[SSR Web Frontend] --> [Node.js 24 + NestJS API]
+[Admin Console] --> [Node.js 24 + NestJS API]
+[Node.js 24 + NestJS API] --> DB
+[Node.js 24 + NestJS API] --> Media
+[Node.js 24 + NestJS API] --> Stripe
+Stripe --> [Stripe Webhook Handler]
+[Stripe Webhook Handler] --> DB
+[Chapter Release Worker] --> DB
+[Chapter Release Worker] --> Queue
+[Feed/Search Service] --> DB
+@enduml
+```
+
+### Authentication Recommendation
+
+For MVP, use **Better Auth** as the application authentication system. Better Auth is a TypeScript auth framework that lives inside the app and supports common features such as email/password, social sign-in, sessions, passkeys, email verification, and plugins. It also has official Next.js integration guidance and a NestJS integration path through a community-maintained package.
+
+Recommended implementation:
+
+1. Create one shared `auth` package/module used by both frontend and backend.
+2. Mount Better Auth at `/api/auth/*` in the Next.js app for browser-facing auth actions.
+3. Store Better Auth users, sessions, accounts, and verification data in PostgreSQL.
+4. Use secure HTTP-only cookies for browser sessions.
+5. In the Bun + NestJS API, validate Better Auth sessions using either:
+   - the Better Auth session API from shared auth code, or
+   - `@thallesp/nestjs-better-auth` for NestJS route guards and session decorators.
+
+6. Keep author profile, reader profile, and admin permissions in application tables linked to the Better Auth user ID.
+
+Recommended MVP auth features:
+
+- Email/password login.
+- Email verification.
+- Password reset.
+- Optional Google OAuth.
+- Secure session cookies.
+- Role-based access control: `reader`, `author`, `moderator`, `admin`.
+- Author profile is an upgrade state of a normal user account, not a separate login type.
+- Admin ability to disable users and author accounts.
+- Audit logging for login, publishing, payout setup, role changes, and moderation events.
+
+Better Auth schema ownership:
+
+- Better Auth owns core auth tables: user, session, account, verification.
+- The application owns domain tables: author profiles, stories, chapters, reading progress, follows, subscriptions, reports, and moderation.
+- Do not duplicate password hashes or OAuth credentials in application tables.
+
+NestJS API protection approach:
+
+```ts
+// Example concept only
+@Get('/me')
+@UseGuards(AuthGuard)
+getCurrentUser(@Session() session: UserSession) {
+  return session.user;
+}
+```
+
+Important implementation note:
+
+- The NestJS integration may require disabling Nest's default body parser for auth routes so Better Auth can handle raw request bodies correctly.
+- Keep a fallback plan where Next.js owns all `/api/auth/*` routes and NestJS only validates sessions for product APIs.
+
+Avoid for MVP:
+
+- Separate frontend and backend auth systems.
+- Custom password/session logic.
+- Storing role permissions only in JWT claims without database verification.
+- Provider lock-in unless later needed for enterprise auth.
+
+### Media Storage Strategy
+
+MVP uses **Cloudinary** for image uploads, delivery, transformations, and CDN-backed optimization. Use it for:
+
+- Story cover images.
+- Author avatars.
+- Optional inline chapter images, if enabled.
+- Admin-uploaded default assets.
+
+Do not call Cloudinary directly from business logic. Create a provider interface:
+
+```ts
+interface MediaStorageService {
+  uploadImage(input: UploadImageInput): Promise<StoredMedia>
+  deleteImage(mediaId: string): Promise<void>
+  getPublicUrl(mediaId: string, options?: ImageTransformOptions): string
+}
+```
+
+Implement providers:
+
+- `CloudinaryMediaStorageService` for MVP.
+- `S3CompatibleMediaStorageService` for future Amazon S3, MinIO, RustFS, Cloudflare R2, or other S3-compatible storage.
+
+Recommended media database fields:
+
+- `provider`: cloudinary, s3, r2, minio, rustfs
+- `bucket` or `cloud_name`
+- `public_id` or `object_key`
+- `resource_type`
+- `format`
+- `width`
+- `height`
+- `bytes`
+- `created_by_user_id`
+
+### Chapter Content Format
+
+Because inline chapter images are uncertain, the MVP should support them in the schema but disable or restrict them in the editor until moderation/storage rules are ready.
+
+Recommended MVP editor support:
+
+- Paragraphs.
+- Headings.
+- Bold and italic.
+- Blockquote.
+- Horizontal divider.
+- Ordered and unordered lists.
+- Optional inline images behind a feature flag.
+
+Storage approach:
+
+- Store sanitized HTML for rendering.
+- Store plain-text extracted content for search and reading-time calculation.
+- Store editor JSON document if using TipTap/ProseMirror, so chapters can be re-edited reliably.
+
+### Deployment Strategy
+
+The MVP should use easy hosting first, but all services must run from environment variables and containers so the platform can move to a cloud provider later.
+
+#### MVP Deployment
+
+- Frontend: Vercel, Netlify, or Cloudflare Pages.
+- API: Render, Railway, Fly.io, Cloudflare containers/workers where compatible, or a simple VPS container host.
+- Database: Neon, Supabase, Railway, Render Postgres, or managed PostgreSQL.
+- Media: Cloudinary.
+- Email: Resend, Postmark, SendGrid, or AWS SES.
+- Cron/jobs: hosted cron, Upstash QStash, GitHub Actions cron, or platform scheduler.
+
+#### Cloud-Ready Deployment
+
+- Frontend: AWS Amplify Hosting or CloudFront, GCP Cloud Run/static hosting, Azure Static Web Apps/App Service.
+- API: AWS ECS Fargate/App Runner, GCP Cloud Run, Azure Container Apps.
+- Database: Amazon RDS PostgreSQL, Cloud SQL PostgreSQL, Azure Database for PostgreSQL.
+- Media: Amazon S3 + CloudFront or compatible object storage.
+- Jobs: AWS EventBridge + SQS + worker, GCP Cloud Tasks/Pub/Sub, Azure Queue + Functions.
+
+Rules for portability:
+
+- All runtime config must come from environment variables.
+- Backend must be containerized with Docker.
+- Avoid provider-specific code outside adapter modules.
+- Use database migrations for every schema change.
+- Store media references generically, not as hard-coded Cloudinary-only URLs.
+- Keep Stripe, email, storage, and search behind service interfaces.
+
+### Monetization Strategy
+
+Stripe should be **designed into the data model now** but disabled in production until the business is ready to activate it.
+
+MVP behavior:
+
+- Authors can see a disabled monetization dashboard explaining that Author Pass is coming soon.
+- Admin can enable monetization per country or per author.
+- Stripe account onboarding is hidden unless the author's country is supported.
+- Chapter early-access logic exists even before paid subscriptions launch, so it can be tested using admin-granted test passes.
+
+When activated:
+
+- Use Stripe Billing for recurring reader subscriptions.
+- Use Stripe Connect for author payout onboarding where supported.
+- Store Stripe customer, account, subscription, price, product, and webhook event IDs.
+- Treat Stripe webhooks as the source of truth for subscription status.
+- Do not unlock chapters only from frontend success redirects; unlock based on verified webhook state.
+
+### Core Domain Model
+
+The MVP domain should be modeled around four main flows:
+
+1. A reader discovers stories and reads chapters.
+2. An author publishes stories and scheduled chapters.
+3. The platform tracks reading progress, engagement, and discovery scores.
+4. Stripe monetization is prepared but disabled until launch-ready.
+
+Core entities:
+
+- Auth-owned: User, Session, Account, Verification.
+- App-owned: UserProfile, AuthorProfile, Story, Chapter, Genre, Tag, StoryGenre, StoryTag.
+- Reader-owned: LibraryItem, ReadingProgress, StoryFollow, AuthorFollow.
+- Monetization-owned: AuthorPassPlan, AuthorSubscription, AuthorSubscriberGrant, StripeEvent.
+- Discovery-owned: StoryMetricDaily, ChapterMetricDaily, StoryFeedScore, SearchIndexRefreshLog.
+- Moderation-owned: ContentReport, ModerationAction, AuditLog.
+- Media-owned: MediaAsset.
+
+### Database Schema - MVP PostgreSQL
+
+The schema below is intentionally explicit so contractors can implement it directly with Prisma or Drizzle migrations.
+
+#### users / auth tables
+
+Better Auth should create and own its required auth tables. The application should only reference the Better Auth user ID.
+
+Application table:
+
+```sql
+CREATE TABLE user_profiles (
+  user_id TEXT PRIMARY KEY,
+  display_name VARCHAR(80) NOT NULL,
+  username VARCHAR(40) UNIQUE NOT NULL,
+  bio TEXT,
+  avatar_media_id UUID,
+  role VARCHAR(20) NOT NULL DEFAULT 'reader',
+  status VARCHAR(20) NOT NULL DEFAULT 'active',
+  country_code CHAR(2),
+  language_code VARCHAR(10) DEFAULT 'en',
+  mature_content_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_user_profiles_username ON user_profiles(username);
+CREATE INDEX idx_user_profiles_role ON user_profiles(role);
+```
+
+Roles:
+
+- `reader`
+- `author`
+- `moderator`
+- `admin`
+
+Status values:
+
+- `active`
+- `disabled`
+- `deleted`
+
+#### author_profiles
+
+```sql
+CREATE TABLE author_profiles (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id TEXT NOT NULL UNIQUE REFERENCES user_profiles(user_id),
+  pen_name VARCHAR(80) NOT NULL,
+  slug VARCHAR(100) UNIQUE NOT NULL,
+  bio TEXT,
+  website_url TEXT,
+  monetization_status VARCHAR(30) NOT NULL DEFAULT 'disabled',
+  stripe_account_id TEXT,
+  stripe_charges_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  stripe_payouts_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  country_code CHAR(2),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_author_profiles_slug ON author_profiles(slug);
+CREATE INDEX idx_author_profiles_user_id ON author_profiles(user_id);
+```
+
+Monetization status:
+
+- `disabled`
+- `coming_soon`
+- `eligible`
+- `onboarding_required`
+- `active`
+- `paused`
+- `rejected`
+
+#### media_assets
+
+```sql
+CREATE TABLE media_assets (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  provider VARCHAR(30) NOT NULL,
+  public_id TEXT NOT NULL,
+  object_key TEXT,
+  bucket TEXT,
+  resource_type VARCHAR(30) NOT NULL DEFAULT 'image',
+  format VARCHAR(20),
+  width INT,
+  height INT,
+  bytes BIGINT,
+  url TEXT,
+  secure_url TEXT,
+  created_by_user_id TEXT REFERENCES user_profiles(user_id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_media_assets_provider_public_id ON media_assets(provider, public_id);
+```
+
+#### genres and tags
+
+```sql
+CREATE TABLE genres (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name VARCHAR(80) NOT NULL UNIQUE,
+  slug VARCHAR(100) NOT NULL UNIQUE,
+  description TEXT,
+  parent_genre_id UUID REFERENCES genres(id),
+  sort_order INT NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE tags (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name VARCHAR(80) NOT NULL UNIQUE,
+  slug VARCHAR(100) NOT NULL UNIQUE,
+  usage_count INT NOT NULL DEFAULT 0,
+  is_blocked BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+```
+
+Recommended seed genres:
+
+- Fantasy
+- Romance
+- Science Fiction
+- Mystery
+- Thriller
+- Horror
+- Action
+- Adventure
+- Drama
+- Comedy
+- Historical
+- Young Adult
+- LitRPG
+- Progression Fantasy
+- Urban Fantasy
+- Paranormal
+- Slice of Life
+
+#### stories
+
+```sql
+CREATE TABLE stories (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  author_id UUID NOT NULL REFERENCES author_profiles(id),
+  title VARCHAR(180) NOT NULL,
+  slug VARCHAR(220) NOT NULL,
+  subtitle VARCHAR(220),
+  description TEXT NOT NULL,
+  cover_media_id UUID REFERENCES media_assets(id),
+  language_code VARCHAR(10) NOT NULL DEFAULT 'en',
+  maturity_rating VARCHAR(20) NOT NULL DEFAULT 'general',
+  story_status VARCHAR(30) NOT NULL DEFAULT 'draft',
+  publication_status VARCHAR(30) NOT NULL DEFAULT 'draft',
+  copyright_notice TEXT,
+  primary_genre_id UUID REFERENCES genres(id),
+  total_chapters INT NOT NULL DEFAULT 0,
+  public_chapters INT NOT NULL DEFAULT 0,
+  total_words INT NOT NULL DEFAULT 0,
+  last_chapter_public_at TIMESTAMPTZ,
+  last_chapter_any_visible_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  deleted_at TIMESTAMPTZ,
+  UNIQUE(author_id, slug)
+);
+
+CREATE INDEX idx_stories_author_id ON stories(author_id);
+CREATE INDEX idx_stories_publication_status ON stories(publication_status);
+CREATE INDEX idx_stories_primary_genre_id ON stories(primary_genre_id);
+CREATE INDEX idx_stories_last_chapter_public_at ON stories(last_chapter_public_at DESC);
+```
+
+Story status:
+
+- `draft`
+- `ongoing`
+- `completed`
+- `hiatus`
+- `cancelled`
+
+Publication status:
+
+- `draft`
+- `published`
+- `hidden`
+- `blocked`
+- `deleted`
+
+Maturity rating:
+
+- `general`
+- `teen`
+- `mature`
+
+#### story_genres and story_tags
+
+```sql
+CREATE TABLE story_genres (
+  story_id UUID NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+  genre_id UUID NOT NULL REFERENCES genres(id),
+  is_primary BOOLEAN NOT NULL DEFAULT FALSE,
+  PRIMARY KEY (story_id, genre_id)
+);
+
+CREATE TABLE story_tags (
+  story_id UUID NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+  tag_id UUID NOT NULL REFERENCES tags(id),
+  PRIMARY KEY (story_id, tag_id)
+);
+
+CREATE INDEX idx_story_genres_genre_id ON story_genres(genre_id);
+CREATE INDEX idx_story_tags_tag_id ON story_tags(tag_id);
+```
+
+#### chapters
+
+```sql
+CREATE TABLE chapters (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  story_id UUID NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+  chapter_number INT NOT NULL,
+  title VARCHAR(180) NOT NULL,
+  slug VARCHAR(220) NOT NULL,
+  summary TEXT,
+  status VARCHAR(30) NOT NULL DEFAULT 'draft',
+  access_tier VARCHAR(30) NOT NULL DEFAULT 'public',
+  editor_json JSONB,
+  content_html TEXT,
+  content_text TEXT,
+  word_count INT NOT NULL DEFAULT 0,
+  reading_time_minutes INT NOT NULL DEFAULT 1,
+  early_access_at TIMESTAMPTZ,
+  public_at TIMESTAMPTZ,
+  published_at TIMESTAMPTZ,
+  archived_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(story_id, chapter_number),
+  UNIQUE(story_id, slug)
+);
+
+CREATE INDEX idx_chapters_story_id ON chapters(story_id);
+CREATE INDEX idx_chapters_status ON chapters(status);
+CREATE INDEX idx_chapters_public_at ON chapters(public_at);
+CREATE INDEX idx_chapters_early_access_at ON chapters(early_access_at);
+CREATE INDEX idx_chapters_content_search ON chapters USING GIN (to_tsvector('english', coalesce(content_text, '')));
+```
+
+Chapter status:
+
+- `draft`
+- `scheduled`
+- `early_access`
+- `public`
+- `archived`
+- `blocked`
+
+Access tier:
+
+- `public`
+- `author_pass`
+
+#### reading progress and library
+
+```sql
+CREATE TABLE library_items (
+  user_id TEXT NOT NULL REFERENCES user_profiles(user_id),
+  story_id UUID NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+  status VARCHAR(30) NOT NULL DEFAULT 'saved',
+  added_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, story_id)
+);
+
+CREATE TABLE reading_progress (
+  user_id TEXT NOT NULL REFERENCES user_profiles(user_id),
+  story_id UUID NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+  chapter_id UUID NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
+  progress_percent NUMERIC(5,2) NOT NULL DEFAULT 0,
+  last_position JSONB,
+  completed BOOLEAN NOT NULL DEFAULT FALSE,
+  last_read_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, chapter_id)
+);
+
+CREATE INDEX idx_reading_progress_user_story ON reading_progress(user_id, story_id);
+CREATE INDEX idx_reading_progress_last_read ON reading_progress(user_id, last_read_at DESC);
+```
+
+Library status:
+
+- `saved`
+- `reading`
+- `completed`
+- `dropped`
+
+#### follows
+
+```sql
+CREATE TABLE story_follows (
+  user_id TEXT NOT NULL REFERENCES user_profiles(user_id),
+  story_id UUID NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, story_id)
+);
+
+CREATE TABLE author_follows (
+  user_id TEXT NOT NULL REFERENCES user_profiles(user_id),
+  author_id UUID NOT NULL REFERENCES author_profiles(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, author_id)
+);
+```
+
+#### monetization tables, Stripe-ready but disabled
+
+```sql
+CREATE TABLE author_pass_plans (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  author_id UUID NOT NULL REFERENCES author_profiles(id),
+  name VARCHAR(80) NOT NULL DEFAULT 'Author Pass',
+  description TEXT,
+  monthly_price_cents INT NOT NULL,
+  currency CHAR(3) NOT NULL DEFAULT 'USD',
+  status VARCHAR(30) NOT NULL DEFAULT 'disabled',
+  stripe_product_id TEXT,
+  stripe_price_id TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE author_subscriptions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  reader_user_id TEXT NOT NULL REFERENCES user_profiles(user_id),
+  author_id UUID NOT NULL REFERENCES author_profiles(id),
+  plan_id UUID REFERENCES author_pass_plans(id),
+  status VARCHAR(30) NOT NULL DEFAULT 'inactive',
+  provider VARCHAR(30) NOT NULL DEFAULT 'stripe',
+  stripe_customer_id TEXT,
+  stripe_subscription_id TEXT UNIQUE,
+  current_period_start TIMESTAMPTZ,
+  current_period_end TIMESTAMPTZ,
+  cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(reader_user_id, author_id)
+);
+
+CREATE TABLE author_subscriber_grants (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  reader_user_id TEXT NOT NULL REFERENCES user_profiles(user_id),
+  author_id UUID NOT NULL REFERENCES author_profiles(id),
+  reason VARCHAR(40) NOT NULL DEFAULT 'admin_test',
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  expires_at TIMESTAMPTZ,
+  created_by_user_id TEXT REFERENCES user_profiles(user_id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE stripe_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  stripe_event_id TEXT NOT NULL UNIQUE,
+  event_type TEXT NOT NULL,
+  payload JSONB NOT NULL,
+  processed_at TIMESTAMPTZ,
+  processing_error TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+```
+
+Subscription statuses:
+
+- `inactive`
+- `trialing`
+- `active`
+- `past_due`
+- `canceled`
+- `unpaid`
+- `paused`
+
+#### metrics and feed scores
+
+```sql
+CREATE TABLE story_metric_daily (
+  story_id UUID NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+  metric_date DATE NOT NULL,
+  views INT NOT NULL DEFAULT 0,
+  unique_readers INT NOT NULL DEFAULT 0,
+  library_adds INT NOT NULL DEFAULT 0,
+  follows INT NOT NULL DEFAULT 0,
+  chapter_completions INT NOT NULL DEFAULT 0,
+  author_pass_conversions INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (story_id, metric_date)
+);
+
+CREATE TABLE chapter_metric_daily (
+  chapter_id UUID NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
+  metric_date DATE NOT NULL,
+  views INT NOT NULL DEFAULT 0,
+  unique_readers INT NOT NULL DEFAULT 0,
+  completions INT NOT NULL DEFAULT 0,
+  avg_progress_percent NUMERIC(5,2) NOT NULL DEFAULT 0,
+  PRIMARY KEY (chapter_id, metric_date)
+);
+
+CREATE TABLE story_feed_scores (
+  story_id UUID PRIMARY KEY REFERENCES stories(id) ON DELETE CASCADE,
+  recency_score NUMERIC(8,4) NOT NULL DEFAULT 0,
+  engagement_score NUMERIC(8,4) NOT NULL DEFAULT 0,
+  completion_score NUMERIC(8,4) NOT NULL DEFAULT 0,
+  subscriber_conversion_score NUMERIC(8,4) NOT NULL DEFAULT 0,
+  author_consistency_score NUMERIC(8,4) NOT NULL DEFAULT 0,
+  genre_match_base_score NUMERIC(8,4) NOT NULL DEFAULT 0,
+  final_score NUMERIC(8,4) NOT NULL DEFAULT 0,
+  calculated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_story_feed_scores_final ON story_feed_scores(final_score DESC);
+```
+
+#### moderation and audit
+
+```sql
+CREATE TABLE content_reports (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  reporter_user_id TEXT REFERENCES user_profiles(user_id),
+  target_type VARCHAR(40) NOT NULL,
+  target_id UUID NOT NULL,
+  reason VARCHAR(80) NOT NULL,
+  description TEXT,
+  status VARCHAR(30) NOT NULL DEFAULT 'open',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  resolved_at TIMESTAMPTZ
+);
+
+CREATE TABLE moderation_actions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  moderator_user_id TEXT NOT NULL REFERENCES user_profiles(user_id),
+  target_type VARCHAR(40) NOT NULL,
+  target_id UUID NOT NULL,
+  action VARCHAR(80) NOT NULL,
+  reason TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE audit_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  actor_user_id TEXT REFERENCES user_profiles(user_id),
+  action VARCHAR(100) NOT NULL,
+  entity_type VARCHAR(60),
+  entity_id TEXT,
+  metadata JSONB,
+  ip_address INET,
+  user_agent TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+```
+
+### Chapter Access Model
+
+Chapter visibility should be calculated server-side on every chapter request. The frontend must not be trusted to decide access.
+
+A chapter is readable when one of these is true:
+
+1. Chapter is public and `public_at <= now`.
+2. Chapter is early-access and the reader has an active subscription or active test grant for the author.
+3. Reader is the author who owns the story.
+4. Reader is an admin or moderator.
+
+Recommended chapter fields:
+
+- `status`: draft, scheduled, early_access, public, archived, blocked
+- `access_tier`: public, author_pass
+- `early_access_at`: when subscribers can access the chapter
+- `public_at`: when everyone can access the chapter
+- `published_at`: first time the chapter became visible to any audience
+
+#### Chapter Access Algorithm
+
+```ts
+type ChapterAccessResult = {
+  allowed: boolean
+  reason:
+    | 'public'
+    | 'subscriber'
+    | 'author_owner'
+    | 'admin'
+    | 'not_authenticated'
+    | 'not_subscribed'
+    | 'not_released'
+    | 'blocked'
+}
+
+async function canReadChapter(input: {
+  viewerUserId?: string
+  chapterId: string
+  now: Date
+}): Promise<ChapterAccessResult> {
+  const chapter = await chapterRepo.findWithStoryAndAuthor(input.chapterId)
+
+  if (
+    !chapter ||
+    chapter.status === 'blocked' ||
+    chapter.story.publicationStatus === 'blocked'
+  ) {
+    return { allowed: false, reason: 'blocked' }
+  }
+
+  if (
+    chapter.status === 'public' &&
+    chapter.publicAt &&
+    chapter.publicAt <= input.now
+  ) {
+    return { allowed: true, reason: 'public' }
+  }
+
+  if (!input.viewerUserId) {
+    return { allowed: false, reason: 'not_authenticated' }
+  }
+
+  const viewer = await userRepo.findProfile(input.viewerUserId)
+
+  if (viewer.role === 'admin' || viewer.role === 'moderator') {
+    return { allowed: true, reason: 'admin' }
+  }
+
+  if (chapter.story.author.userId === input.viewerUserId) {
+    return { allowed: true, reason: 'author_owner' }
+  }
+
+  const isEarlyAccessVisible =
+    chapter.status === 'early_access' &&
+    chapter.earlyAccessAt &&
+    chapter.earlyAccessAt <= input.now
+
+  if (!isEarlyAccessVisible) {
+    return { allowed: false, reason: 'not_released' }
+  }
+
+  const hasSubscription = await subscriptionRepo.hasActiveAuthorAccess({
+    readerUserId: input.viewerUserId,
+    authorId: chapter.story.authorId,
+    now: input.now,
+  })
+
+  if (hasSubscription) {
+    return { allowed: true, reason: 'subscriber' }
+  }
+
+  return { allowed: false, reason: 'not_subscribed' }
+}
+```
+
+#### Scheduled Release Worker
+
+The release worker should run every 5-15 minutes in MVP.
+
+Responsibilities:
+
+- Convert chapters from `scheduled` to `early_access` when `early_access_at <= now`.
+- Convert chapters from `early_access` or `scheduled` to `public` when `public_at <= now`.
+- Update story counters: `public_chapters`, `total_words`, `last_chapter_public_at`.
+- Enqueue notification emails if notifications are enabled.
+- Recalculate story feed score after release.
+
+```plantuml
+@startuml
+start
+:Worker starts on cron;
+:Find chapters where release time <= now;
+if (public_at <= now?) then (yes)
+  :Set chapter.status = public;
+  :Set published_at if null;
+  :Update story public counters;
+else (no)
+  if (early_access_at <= now?) then (yes)
+    :Set chapter.status = early_access;
+    :Set published_at if null;
+  endif
+endif
+:Write audit log;
+:Refresh feed score;
+stop
+@enduml
+```
+
+### Backend API Modules - Node.js 24 LTS + NestJS
+
+The NestJS API should be organized by domain modules. Each module should own its controllers, services, repositories, DTOs, and authorization rules.
+
+Recommended modules:
+
+```text
+apps/api/src
+  main.ts
+  app.module.ts
+  config/
+  common/
+    guards/
+    decorators/
+    filters/
+    interceptors/
+  auth/
+    auth-session.service.ts
+    better-auth.guard.ts
+    roles.guard.ts
+  users/
+  authors/
+  stories/
+  chapters/
+  genres/
+  tags/
+  library/
+  reading-progress/
+  discovery/
+  feed/
+  search/
+  monetization/
+  stripe/
+  media/
+  moderation/
+  admin/
+  jobs/
+  analytics/
+```
+
+#### Public API Endpoints
+
+```text
+GET /health
+GET /genres
+GET /genres/:slug
+GET /tags/:slug
+GET /stories
+GET /stories/:authorSlug/:storySlug
+GET /stories/:authorSlug/:storySlug/chapters
+GET /stories/:authorSlug/:storySlug/chapters/:chapterSlug
+GET /authors/:authorSlug
+GET /authors/:authorSlug/stories
+GET /feed/home
+GET /feed/genre/:genreSlug
+GET /search
+```
+
+Public chapter endpoints return full content only when `canReadChapter()` allows access. Otherwise they return chapter metadata and an access reason.
+
+#### Authenticated Reader Endpoints
+
+```text
+GET /me
+PATCH /me/profile
+GET /me/library
+POST /me/library/:storyId
+DELETE /me/library/:storyId
+GET /me/reading-progress
+PUT /me/reading-progress/:chapterId
+POST /stories/:storyId/follow
+DELETE /stories/:storyId/follow
+POST /authors/:authorId/follow
+DELETE /authors/:authorId/follow
+```
+
+#### Author Endpoints
+
+```text
+POST /author/profile
+GET /author/dashboard
+PATCH /author/profile
+POST /author/stories
+GET /author/stories
+GET /author/stories/:storyId
+PATCH /author/stories/:storyId
+POST /author/stories/:storyId/cover
+DELETE /author/stories/:storyId
+POST /author/stories/:storyId/chapters
+PATCH /author/chapters/:chapterId
+POST /author/chapters/:chapterId/schedule
+POST /author/chapters/:chapterId/publish-now
+POST /author/chapters/:chapterId/archive
+GET /author/analytics
+GET /author/monetization
+POST /author/monetization/onboarding
+```
+
+For MVP, `/author/monetization/onboarding` should return disabled/coming-soon unless the author is in a supported country and admin has enabled monetization.
+
+#### Admin Endpoints
+
+```text
+GET /admin/users
+PATCH /admin/users/:userId/status
+GET /admin/stories
+PATCH /admin/stories/:storyId/status
+GET /admin/chapters
+PATCH /admin/chapters/:chapterId/status
+GET /admin/reports
+PATCH /admin/reports/:reportId
+POST /admin/genres
+PATCH /admin/genres/:genreId
+POST /admin/tags/block
+POST /admin/author-grants
+GET /admin/audit-logs
+```
+
+#### Stripe / Monetization Endpoints
+
+```text
+POST /stripe/webhook
+GET /author-pass/:authorSlug
+POST /author-pass/:authorSlug/checkout
+POST /author-pass/customer-portal
+```
+
+For MVP launch, checkout endpoints should be disabled unless monetization is enabled.
+
+### Frontend Application Structure - Next.js
+
+Use Next.js App Router for SEO and route-level rendering. Public pages should use SSR or ISR where appropriate.
+
+Recommended structure:
+
+```text
+apps/web/app
+  layout.tsx
+  page.tsx
+  auth/
+    login/page.tsx
+    register/page.tsx
+    forgot-password/page.tsx
+  api/auth/[...all]/route.ts
+  stories/[authorSlug]/[storySlug]/page.tsx
+  stories/[authorSlug]/[storySlug]/chapter/[chapterSlug]/page.tsx
+  authors/[authorSlug]/page.tsx
+  genres/[genreSlug]/page.tsx
+  tags/[tagSlug]/page.tsx
+  search/page.tsx
+  dashboard/
+    page.tsx
+    stories/page.tsx
+    stories/[storyId]/edit/page.tsx
+    stories/[storyId]/chapters/[chapterId]/edit/page.tsx
+    analytics/page.tsx
+    monetization/page.tsx
+  admin/
+```
+
+SEO requirements:
+
+- Public story page has server-rendered title, description, cover, author, genre, and chapter list.
+- Public chapter page has server-rendered title, author, story, and readable public content.
+- Early-access locked chapters should render metadata and subscription CTA, not hidden empty pages.
+- Generate sitemap entries for authors, stories, genres, tags, and public chapters.
+- Add canonical URLs.
+- Add Open Graph metadata for story covers.
+- Use structured data for `Book`, `CreativeWork`, or `Article` where appropriate.
+
+### Feed Algorithm - MVP Version
+
+The feed should start deterministic and explainable rather than ML-based.
+
+Candidate story pool:
+
+- Public stories only.
+- Exclude blocked, deleted, mature-hidden, or unsupported-language content.
+- Filter by genre, tag, language, maturity, status, update recency, and completion status.
+- Exclude stories with zero public chapters from public feeds.
+
+Base score:
+
+```text
+score =
+  recency_score * 0.30 +
+  engagement_score * 0.30 +
+  completion_score * 0.10 +
+  subscriber_conversion_score * 0.10 +
+  author_consistency_score * 0.10 +
+  genre_match_score * 0.10
+```
+
+MVP score components:
+
+- `recency_score`: recent public chapter updates rank higher.
+- `engagement_score`: reads, unique readers, library adds, story follows, and chapter completions.
+- `completion_score`: completed stories get a small boost in search/filter contexts.
+- `subscriber_conversion_score`: disabled until Stripe monetization is active; default to zero.
+- `author_consistency_score`: authors who publish regularly get a small boost.
+- `genre_match_score`: exact genre/tag match gets a boost.
+
+#### SQL-Friendly Feed Score Calculation
+
+Run this as a scheduled job hourly or daily. For MVP, daily is acceptable; hourly is better after traffic begins.
+
+```sql
+WITH recent_metrics AS (
+  SELECT
+    story_id,
+    SUM(views) AS views_7d,
+    SUM(unique_readers) AS unique_readers_7d,
+    SUM(library_adds) AS library_adds_7d,
+    SUM(follows) AS follows_7d,
+    SUM(chapter_completions) AS completions_7d,
+    SUM(author_pass_conversions) AS conversions_7d
+  FROM story_metric_daily
+  WHERE metric_date >= current_date - interval '7 days'
+  GROUP BY story_id
+), scored AS (
+  SELECT
+    s.id AS story_id,
+    GREATEST(0, 1 - EXTRACT(EPOCH FROM (now() - s.last_chapter_public_at)) / 604800) AS recency_score,
+    LEAST(1, (
+      COALESCE(rm.unique_readers_7d, 0) * 1.0 +
+      COALESCE(rm.library_adds_7d, 0) * 3.0 +
+      COALESCE(rm.follows_7d, 0) * 4.0 +
+      COALESCE(rm.completions_7d, 0) * 2.0
+    ) / 1000.0) AS engagement_score,
+    CASE WHEN s.story_status = 'completed' THEN 1 ELSE 0.4 END AS completion_score,
+    LEAST(1, COALESCE(rm.conversions_7d, 0) / 25.0) AS subscriber_conversion_score,
+    CASE
+      WHEN s.last_chapter_public_at >= now() - interval '14 days' THEN 1
+      WHEN s.last_chapter_public_at >= now() - interval '30 days' THEN 0.6
+      ELSE 0.2
+    END AS author_consistency_score,
+    0.5 AS genre_match_base_score
+  FROM stories s
+  LEFT JOIN recent_metrics rm ON rm.story_id = s.id
+  WHERE s.publication_status = 'published'
+    AND s.public_chapters > 0
+    AND s.deleted_at IS NULL
+)
+INSERT INTO story_feed_scores (
+  story_id,
+  recency_score,
+  engagement_score,
+  completion_score,
+  subscriber_conversion_score,
+  author_consistency_score,
+  genre_match_base_score,
+  final_score,
+  calculated_at
+)
+SELECT
+  story_id,
+  recency_score,
+  engagement_score,
+  completion_score,
+  subscriber_conversion_score,
+  author_consistency_score,
+  genre_match_base_score,
+  (
+    recency_score * 0.30 +
+    engagement_score * 0.30 +
+    completion_score * 0.10 +
+    subscriber_conversion_score * 0.10 +
+    author_consistency_score * 0.10 +
+    genre_match_base_score * 0.10
+  ) AS final_score,
+  now()
+FROM scored
+ON CONFLICT (story_id) DO UPDATE SET
+  recency_score = EXCLUDED.recency_score,
+  engagement_score = EXCLUDED.engagement_score,
+  completion_score = EXCLUDED.completion_score,
+  subscriber_conversion_score = EXCLUDED.subscriber_conversion_score,
+  author_consistency_score = EXCLUDED.author_consistency_score,
+  genre_match_base_score = EXCLUDED.genre_match_base_score,
+  final_score = EXCLUDED.final_score,
+  calculated_at = now();
+```
+
+#### Feed Query Examples
+
+Home feed:
+
+```sql
+SELECT s.*, af.pen_name, fs.final_score
+FROM stories s
+JOIN author_profiles af ON af.id = s.author_id
+JOIN story_feed_scores fs ON fs.story_id = s.id
+WHERE s.publication_status = 'published'
+  AND s.public_chapters > 0
+ORDER BY fs.final_score DESC, s.last_chapter_public_at DESC
+LIMIT 30 OFFSET 0;
+```
+
+Genre feed:
+
+```sql
+SELECT s.*, af.pen_name, fs.final_score
+FROM stories s
+JOIN author_profiles af ON af.id = s.author_id
+JOIN story_genres sg ON sg.story_id = s.id
+JOIN genres g ON g.id = sg.genre_id
+JOIN story_feed_scores fs ON fs.story_id = s.id
+WHERE g.slug = $1
+  AND s.publication_status = 'published'
+  AND s.public_chapters > 0
+ORDER BY fs.final_score DESC, s.last_chapter_public_at DESC
+LIMIT 30 OFFSET 0;
+```
+
+Search ranking should combine PostgreSQL full-text relevance with feed score:
+
+```text
+search_rank = text_rank * 0.60 + final_feed_score * 0.40
+```
+
+### Search and Filtering
+
+MVP filters:
+
+- Query text.
+- Genre.
+- Tags.
+- Language.
+- Story status: ongoing, completed, hiatus.
+- Maturity rating.
+- Minimum chapter count.
+- Updated within: 7 days, 30 days, 90 days.
+- Sort by: relevance, trending, newest update, most read, completed.
+
+Use PostgreSQL search for MVP:
+
+- `stories.title`
+- `stories.description`
+- `author_profiles.pen_name`
+- `tags.name`
+- `chapters.content_text`, if full story text search is enabled.
+
+Later upgrade path:
+
+- Meilisearch or Typesense for simpler hosted search.
+- OpenSearch for AWS-heavy deployment.
+- Algolia for fast managed search if budget allows.
+
+### Key User Flows
+
+#### Reader reads public chapter
+
+```plantuml
+@startuml
+actor Reader
+participant "Next.js Story Page" as Web
+participant "NestJS API" as API
+participant "ChapterAccessService" as Access
+participant "PostgreSQL" as DB
+
+Reader -> Web: Open chapter URL
+Web -> API: GET chapter by slug
+API -> Access: canReadChapter(viewer, chapter)
+Access -> DB: Load chapter, story, author, subscription
+DB --> Access: Access data
+Access --> API: allowed public
+API --> Web: Chapter content + metadata
+Web --> Reader: Render SEO-readable chapter
+API -> DB: Record view metric async
+@enduml
+```
+
+#### Author schedules early-access chapter
+
+```plantuml
+@startuml
+actor Author
+participant "Author Dashboard" as Web
+participant "NestJS API" as API
+participant "ChapterService" as Chapter
+participant "PostgreSQL" as DB
+participant "Release Worker" as Worker
+
+Author -> Web: Edit chapter and set dates
+Web -> API: POST /author/chapters/:id/schedule
+API -> Chapter: Validate ownership and dates
+Chapter -> DB: Save content, early_access_at, public_at, status=scheduled
+DB --> API: Saved
+API --> Web: Success
+Worker -> DB: Find due chapters
+Worker -> DB: Promote to early_access/public
+@enduml
+```
+
+#### Reader accesses early chapter with test grant
+
+```plantuml
+@startuml
+actor Reader
+participant "Next.js" as Web
+participant "NestJS API" as API
+participant "ChapterAccessService" as Access
+participant "PostgreSQL" as DB
+
+Reader -> Web: Open early-access chapter
+Web -> API: GET chapter
+API -> Access: canReadChapter()
+Access -> DB: Check active subscription or grant
+DB --> Access: Active admin test grant
+Access --> API: allowed subscriber
+API --> Web: Chapter content
+@enduml
+```
+
+### Repository Structure
+
+Use **Turborepo** as the monorepo task runner so shared types, validation schemas, API clients, database migrations, auth helpers, and media adapters can be reused across apps. Use **pnpm workspaces** for package installation and script execution.
+
+```text
+web-novel-platform/
+  apps/
+    web/                  # Next.js + TailwindCSS frontend
+    api/                  # Node.js 24 LTS + NestJS API
+    worker/               # Scheduled jobs, can share API/database services
+  packages/
+    auth/                 # Better Auth config and helpers
+    database/             # Prisma/Drizzle schema, migrations, seeds
+    config/               # Shared env validation
+    contracts/            # DTOs, Zod schemas, API types
+    ui/                   # Shared UI components if useful
+    media/                # Cloudinary and S3-compatible adapters
+    emails/               # Email templates and email adapter
+    logger/               # Shared structured logging utilities
+    biome-config/         # Shared Biome configuration if needed
+    typescript-config/    # Shared tsconfig presets
+  docker/
+  infra/
+    docker-compose.yml
+    terraform-later/
+  docs/
+  package.json
+  turbo.json
+  pnpm-lock.yaml
+  tsconfig.json
+  biome.json
+  commitlint.config.cjs
+  lint-staged.config.cjs
+  .husky/
+    pre-commit
+    commit-msg
+```
+
+### Turborepo Configuration
+
+Recommended `turbo.json` pipeline:
+
+```json
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", "dist/**", "!.next/cache/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "lint": {
+      "dependsOn": ["^lint"],
+      "outputs": []
+    },
+    "format": {
+      "outputs": []
+    },
+    "format:check": {
+      "outputs": []
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"]
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "outputs": ["coverage/**"]
+    },
+    "db:migrate": {
+      "cache": false
+    },
+    "db:seed": {
+      "cache": false
+    }
+  }
+}
+```
+
+Recommended root scripts:
+
+```json
+{
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "format": "turbo format",
+    "format:check": "turbo format:check",
+    "check": "turbo lint typecheck format:check",
+    "typecheck": "turbo typecheck",
+    "test": "turbo test",
+    "db:migrate": "turbo db:migrate --filter=@app/database",
+    "db:seed": "turbo db:seed --filter=@app/database"
+  },
+  "workspaces": ["apps/*", "packages/*"]
+}
+```
+
+Recommended package names:
+
+```text
+@app/web
+@app/api
+@app/worker
+@app/auth
+@app/database
+@app/config
+@app/contracts
+@app/media
+@app/emails
+@app/logger
+@app/biome-config
+@app/ui
+```
+
+Turborepo rules:
+
+- Shared packages must expose typed public entry points.
+- Apps must not import from another app directly.
+- Apps can import from `packages/*` only.
+- Database migrations live in `packages/database`.
+- Better Auth config lives in `packages/auth` and imports database config from `packages/database` or `packages/config`.
+- Media adapters live in `packages/media`.
+- API DTOs and validation schemas live in `packages/contracts`.
+- Shared logger configuration lives in `packages/logger` and is imported by API, worker, and frontend server code.
+- Biome configuration lives at the repository root as `biome.json`; optionally expose shared config from `packages/biome-config` if multiple configs are needed.
+- CI should run `corepack enable`, `pnpm install --frozen-lockfile`, then `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build`.
+
+### Code Quality, Formatting, and Git Hooks
+
+Use **Biome** for formatting and fast linting across TypeScript, JavaScript, JSON, and supported frontend files. Use TypeScript type checking separately because Biome does not replace the TypeScript compiler.
+
+Recommended root `biome.json`:
+
+```json
+{
+  "$schema": "https://biomejs.dev/schemas/2.0.0/schema.json",
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true
+    }
+  },
+  "organizeImports": {
+    "enabled": true
+  },
+  "files": {
+    "ignoreUnknown": true,
+    "includes": [
+      "apps/**/*",
+      "packages/**/*",
+      "*.json",
+      "*.jsonc",
+      "*.ts",
+      "*.tsx",
+      "*.js",
+      "*.jsx"
+    ]
+  }
+}
+```
+
+Recommended root scripts:
+
+```json
+{
+  "scripts": {
+    "prepare": "husky",
+    "format": "biome format --write .",
+    "format:check": "biome format --check .",
+    "lint": "biome lint .",
+    "lint:fix": "biome lint --write .",
+    "check": "biome check .",
+    "check:fix": "biome check --write .",
+    "typecheck": "turbo typecheck",
+    "test": "turbo test",
+    "build": "turbo build"
+  }
+}
+```
+
+Use **Husky** for Git hooks and **lint-staged** to run fast checks only on changed files.
+
+Recommended `lint-staged.config.cjs`:
+
+```js
+module.exports = {
+  '*.{js,jsx,ts,tsx,json,jsonc,css,md}': [
+    'biome check --write --no-errors-on-unmatched',
+  ],
+  '*.{ts,tsx}': ['pnpm typecheck'],
+}
+```
+
+Recommended `.husky/pre-commit`:
+
+```sh
+pnpm lint-staged
+```
+
+Recommended `commitlint.config.cjs`:
+
+```js
+module.exports = {
+  extends: ['@commitlint/config-conventional'],
+  rules: {
+    'type-enum': [
+      2,
+      'always',
+      [
+        'feat',
+        'fix',
+        'docs',
+        'style',
+        'refactor',
+        'perf',
+        'test',
+        'build',
+        'ci',
+        'chore',
+        'revert',
+      ],
+    ],
+  },
+}
+```
+
+Recommended `.husky/commit-msg`:
+
+```sh
+pnpm commitlint --edit "$1"
+```
+
+Recommended dev dependencies:
+
+```text
+@biomejs/biome
+husky
+lint-staged
+@commitlint/cli
+@commitlint/config-conventional
+```
+
+Rules:
+
+- Formatting is handled by Biome, not Prettier.
+- Fast linting is handled by Biome.
+- Type correctness is handled by `tsc`/framework type checks through Turborepo.
+- `pre-commit` should run Biome/lint-staged and lightweight type checks.
+- `commit-msg` should enforce Conventional Commits.
+- CI remains the source of truth and must run full format check, lint, typecheck, tests, and build.
+
+### Local Development
+
+Use Docker Compose for local dependencies.
+
+```yaml
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: webnovel
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    ports:
+      - '6379:6379'
+
+volumes:
+  postgres_data:
+```
+
+Environment variables:
+
+```text
+DATABASE_URL=
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=
+WEB_APP_URL=
+API_BASE_URL=
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+MEDIA_PROVIDER=cloudinary
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+STRIPE_ENABLED=false
+EMAIL_PROVIDER=
+EMAIL_FROM=
+LOG_LEVEL=info
+LOG_FORMAT=json
+LOG_REDACT_KEYS=password,token,authorization,cookie,set-cookie,stripe_secret,cloudinary_api_secret
+SENTRY_DSN=
+```
+
+### Security and Abuse Controls
+
+MVP must include minimum safety controls:
+
+- Rate limit login, registration, password reset, and publishing endpoints.
+- Sanitize chapter HTML before saving and before rendering.
+- Restrict uploaded image types and sizes.
+- Virus scanning can be deferred, but uploads should be limited to images only.
+- Block scripts, iframes, arbitrary embeds, and unsafe HTML.
+- Use CSRF protection for cookie-authenticated mutation routes.
+- Use HTTP-only, secure, same-site cookies.
+- Enforce author ownership on every author endpoint.
+- Keep admin actions in audit logs.
+- Verify Stripe webhook signatures before processing.
+- Do not trust frontend subscription state.
+
+### Logging and Observability
+
+Logging must be treated as a first-class MVP requirement. The platform should use structured JSON logs so logs are searchable in local development, MVP hosting providers, and later cloud logging systems.
+
+#### Recommended Logging Stack
+
+| Area                    | MVP Recommendation                                                         | Later Cloud-Ready Direction                                                    |
+| ----------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| API logging             | Pino-compatible structured logger, ideally through a NestJS logger adapter | CloudWatch Logs, Datadog, Grafana Loki, OpenSearch, or provider-native logging |
+| Worker logging          | Same shared logger package as API                                          | Same centralized log destination as API                                        |
+| Frontend server logging | Shared logger for server actions, route handlers, and SSR errors           | Vercel/Netlify/Cloudflare logs, later centralized                              |
+| Browser error tracking  | Sentry or similar, optional but recommended                                | Sentry/Datadog/Rollbar                                                         |
+| Audit logging           | PostgreSQL `audit_logs` table                                              | Keep in DB; optionally stream to external SIEM later                           |
+| Metrics/events          | Database metric tables for MVP                                             | Analytics warehouse, ClickHouse, BigQuery, or PostHog later                    |
+
+#### Logging Package
+
+Create a shared package:
+
+```text
+packages/logger/
+  src/
+    index.ts
+    create-logger.ts
+    redact.ts
+    request-context.ts
+    log-types.ts
+```
+
+Responsibilities:
+
+- Create app-specific loggers for `web`, `api`, and `worker`.
+- Support `LOG_LEVEL` from environment variables.
+- Output JSON logs in staging/production.
+- Allow pretty logs only in local development.
+- Redact secrets and sensitive values.
+- Attach request ID, user ID, role, route, method, status code, latency, and deployment environment when available.
+
+#### Required Log Fields
+
+Every API and worker log should include these fields when available:
+
+```json
+{
+  "timestamp": "2026-01-01T00:00:00.000Z",
+  "level": "info",
+  "service": "api",
+  "environment": "production",
+  "requestId": "req_abc123",
+  "userId": "user_123",
+  "role": "author",
+  "method": "POST",
+  "path": "/author/chapters/123/schedule",
+  "statusCode": 200,
+  "durationMs": 42,
+  "message": "chapter scheduled"
+}
+```
+
+#### Request Correlation
+
+Every inbound HTTP request should receive or preserve a correlation ID:
+
+- Accept incoming `x-request-id` if present.
+- Generate a new request ID if missing.
+- Return `x-request-id` in the response headers.
+- Include request ID in every log created during that request.
+- Pass request ID from Next.js server calls to the NestJS API.
+- Include request ID in worker logs when jobs are triggered manually or from API actions.
+
+#### API Request Logging
+
+API request logs must include:
+
+- request ID
+- HTTP method
+- route/path
+- status code
+- duration
+- authenticated user ID if available
+- role if available
+- IP address or trusted forwarded IP
+- user agent
+- error code if request failed
+
+Do not log:
+
+- passwords
+- raw auth cookies
+- authorization headers
+- password reset tokens
+- email verification tokens
+- Stripe secrets
+- Cloudinary API secret
+- full chapter content
+- full webhook payloads in normal logs
+
+#### Business Event Logs
+
+Important business events should be logged with structured event names:
+
+- `user.registered`
+- `user.login_failed`
+- `author.created`
+- `story.created`
+- `story.published`
+- `chapter.created`
+- `chapter.scheduled`
+- `chapter.released_early_access`
+- `chapter.released_public`
+- `chapter.archived`
+- `chapter.access_denied`
+- `media.uploaded`
+- `stripe.webhook.received`
+- `stripe.webhook.processed`
+- `stripe.webhook.failed`
+- `admin.user_disabled`
+- `admin.content_blocked`
+
+Business logs are for debugging and monitoring. Security-sensitive permanent records should also go to `audit_logs`.
+
+#### Audit Logs vs Application Logs
+
+Use application logs for operational debugging. Use `audit_logs` for durable records of important user/admin actions.
+
+Application logs:
+
+- Request/response lifecycle.
+- Worker execution.
+- Integration failures.
+- Unexpected errors.
+- Performance timing.
+
+Audit logs:
+
+- Login-sensitive events.
+- User disabled/reactivated.
+- Role changed.
+- Author profile created.
+- Story/chapter published, archived, blocked, deleted.
+- Admin test grant created/revoked.
+- Monetization status changed.
+- Stripe onboarding status changed.
+
+#### Error Tracking
+
+Use Sentry or a similar tool for exception tracking.
+
+Required behavior:
+
+- Capture unhandled API exceptions.
+- Capture worker job failures.
+- Capture frontend server-rendering errors.
+- Capture browser runtime errors if enabled.
+- Attach request ID and user ID where safe.
+- Do not send sensitive chapter drafts, passwords, tokens, cookies, or full Stripe payloads.
+
+#### Database Query Logging
+
+MVP database logging should include:
+
+- Slow query logging threshold, suggested: `500ms` in staging/production.
+- Migration logs.
+- Worker batch update counts.
+- Feed score refresh duration.
+
+Do not enable verbose SQL query logging in production unless actively debugging, because it may leak sensitive values and create high log volume.
+
+#### Retention
+
+MVP retention recommendation:
+
+- Application logs: 7-30 days, depending on hosting cost.
+- Error tracking: 30-90 days.
+- Audit logs: keep in database for at least 1 year or according to legal/business policy.
+- Stripe events: keep indefinitely or according to payment/legal retention policy.
+
+#### Observability Summary
+
+MVP observability should include:
+
+- Structured JSON logs from API, worker, and frontend server code.
+- Request IDs across frontend, API, and worker flows.
+- Error tracking with Sentry or similar.
+- Basic uptime checks.
+- Database slow query logging.
+- Durable audit logs for important user/admin actions.
+- Metrics for story views, chapter views, chapter completions, signups, and author conversion.
+
+## MVP User Stories and Acceptance Criteria
+
+### Reader Stories
+
+#### R1 - Register and log in
+
+As a reader, I can register, verify my email, log in, log out, and reset my password so that I can safely use a personal account.
+
+Acceptance criteria:
+
+- User can register with email, username, display name, and password.
+- User receives email verification.
+- User can log in only with valid credentials.
+- User can log out.
+- User can request password reset.
+- Disabled users cannot log in.
+- Session is stored using secure HTTP-only cookies.
+
+#### R2 - Browse public stories
+
+As a reader, I can browse public stories so that I can discover novels to read.
+
+Acceptance criteria:
+
+- Home feed shows only published stories with at least one public chapter.
+- Story cards show cover, title, author, primary genre, status, chapter count, and latest update.
+- Blocked, hidden, draft, deleted, and mature-hidden stories are excluded when appropriate.
+- Feed supports pagination or infinite loading.
+
+#### R3 - Browse by genre and tag
+
+As a reader, I can browse stories by genre and tag so that I can find stories matching my interests.
+
+Acceptance criteria:
+
+- Genre pages are public and SEO-indexable.
+- Tag pages are public and SEO-indexable unless blocked by admin.
+- Genre/tag pages support sorting and pagination.
+- Story list respects mature content settings.
+
+#### R4 - Search and filter stories
+
+As a reader, I can search and filter stories so that I can narrow discovery results.
+
+Acceptance criteria:
+
+- Search supports query text.
+- Filters include genre, tag, language, story status, maturity rating, minimum chapter count, and updated-within range.
+- Sort options include relevance, trending, newest update, most read, and completed.
+- Empty states are shown when no results match.
+- Search result pages are shareable with query parameters.
+
+#### R5 - View story page
+
+As a reader, I can open a story page so that I can decide whether to read it.
+
+Acceptance criteria:
+
+- Story page shows cover, title, description, author, genres, tags, language, maturity rating, status, and chapter list.
+- Public chapters are clearly marked readable.
+- Early-access chapters are visible but locked when the reader lacks access.
+- Page includes SEO metadata, Open Graph image, and canonical URL.
+- Page renders useful content server-side.
+
+#### R6 - Read public chapters
+
+As a reader, I can read public chapters so that I can enjoy stories without payment.
+
+Acceptance criteria:
+
+- Public chapter content renders server-side.
+- Chapter page shows story title, chapter title, author, previous/next chapter navigation, and reading content.
+- Reader can move to previous and next readable chapters.
+- Blocked or unreleased chapters do not expose content.
+- Chapter view metric is recorded.
+
+#### R7 - Save stories to library
+
+As a reader, I can save stories to my library so that I can find them later.
+
+Acceptance criteria:
+
+- Logged-in reader can add a story to library.
+- Logged-in reader can remove a story from library.
+- Library page lists saved stories.
+- Duplicate library records are not created.
+
+#### R8 - Track reading progress
+
+As a reader, I can continue reading from my latest position so that I do not lose progress.
+
+Acceptance criteria:
+
+- Logged-in reader progress is saved per chapter.
+- Continue-reading page shows recently read stories/chapters.
+- Chapter completion can be marked automatically or manually.
+- Progress updates do not create duplicate records.
+
+#### R9 - Follow stories and authors
+
+As a reader, I can follow stories and authors so that I can keep track of updates.
+
+Acceptance criteria:
+
+- Reader can follow/unfollow a story.
+- Reader can follow/unfollow an author.
+- Follow counts are available for ranking and analytics.
+- Duplicate follow records are prevented.
+
+#### R10 - See locked early-access chapters
+
+As a reader, I can see locked early-access chapters so that I understand what content is available to subscribers later.
+
+Acceptance criteria:
+
+- Locked chapters show title and release state but not content.
+- Locked chapter page shows access reason.
+- If monetization is disabled, CTA says Author Pass is coming soon or unavailable.
+- If reader has active test grant or subscription, content is readable.
+
+### Author Stories
+
+#### A1 - Create author profile
+
+As a registered user, I can create an author profile so that I can publish stories.
+
+Acceptance criteria:
+
+- User can create one author profile.
+- Author profile requires pen name and slug.
+- Slug must be unique.
+- User role becomes or includes `author` after profile creation.
+- Public author page becomes available.
+
+#### A2 - Edit author profile
+
+As an author, I can edit my author profile so that readers can learn about me.
+
+Acceptance criteria:
+
+- Author can edit pen name, bio, website, and avatar.
+- Author cannot use another author's slug.
+- Avatar upload uses Cloudinary MVP media adapter.
+- Public page updates after save.
+
+#### A3 - Create story
+
+As an author, I can create a story so that I can publish a novel.
+
+Acceptance criteria:
+
+- Author can create story title, slug, description, language, maturity rating, status, genres, and tags.
+- Story slug is unique per author.
+- Story starts as draft.
+- Story cannot be publicly visible until required metadata is complete.
+
+#### A4 - Edit story metadata
+
+As an author, I can edit my story metadata so that it remains accurate.
+
+Acceptance criteria:
+
+- Author can update title, description, cover, genres, tags, maturity rating, and story status.
+- Author cannot edit stories they do not own.
+- Changes are validated and audited.
+- Public story page updates after save.
+
+#### A5 - Upload story cover
+
+As an author, I can upload a story cover so that my story has a visual identity.
+
+Acceptance criteria:
+
+- Author can upload supported image formats only.
+- Image size and dimensions are validated.
+- Upload is stored through `MediaStorageService` using Cloudinary in MVP.
+- Story references the uploaded `media_asset` record.
+
+#### A6 - Create draft chapter
+
+As an author, I can create draft chapters so that I can prepare content before release.
+
+Acceptance criteria:
+
+- Author can create chapter title, chapter number, slug, summary, and content.
+- Chapter content is sanitized.
+- Editor JSON, sanitized HTML, and plain text are saved.
+- Draft chapters are not visible to readers.
+
+#### A7 - Schedule chapter release
+
+As an author, I can schedule chapters for early access and public release so that subscribers can read early.
+
+Acceptance criteria:
+
+- Author can set `early_access_at` and `public_at`.
+- `public_at` must be equal to or later than `early_access_at`.
+- Chapter status becomes `scheduled`.
+- Release worker promotes the chapter when timestamps are due.
+- Author can preview scheduled chapter.
+
+#### A8 - Publish chapter immediately
+
+As an author, I can publish a chapter immediately so that readers can access it now.
+
+Acceptance criteria:
+
+- Author can publish a valid draft chapter now.
+- Chapter status becomes `public`.
+- `public_at` and `published_at` are set.
+- Story public chapter counters update.
+- Feed score refresh is triggered.
+
+#### A9 - Archive chapter
+
+As an author, I can archive a chapter so that it is no longer publicly readable.
+
+Acceptance criteria:
+
+- Author can archive only their own chapter.
+- Archived chapter content is not shown to readers.
+- Archived chapter remains available to author/admin.
+- Audit log records the action.
+
+#### A10 - View basic analytics
+
+As an author, I can view basic story and chapter analytics so that I understand reader engagement.
+
+Acceptance criteria:
+
+- Dashboard shows views, unique readers, library adds, follows, chapter completions, and recent updates.
+- Analytics are scoped to the author's own stories.
+- MVP analytics can be delayed by batch jobs.
+
+#### A11 - View monetization dashboard
+
+As an author, I can see monetization status so that I understand whether Author Pass is available.
+
+Acceptance criteria:
+
+- Dashboard shows `disabled`, `coming_soon`, `eligible`, `onboarding_required`, or `active` status.
+- If Stripe is disabled globally, real onboarding is hidden.
+- If author country is unsupported, dashboard explains that monetization is unavailable.
+- No real payments occur while `STRIPE_ENABLED=false`.
+
+### Admin Stories
+
+#### AD1 - Manage users
+
+As an admin, I can view and disable users so that I can protect the platform.
+
+Acceptance criteria:
+
+- Admin can search users by username, email, display name, and status.
+- Admin can disable or reactivate users.
+- Disabled users cannot log in or publish.
+- Action is stored in audit log.
+
+#### AD2 - Manage stories and chapters
+
+As an admin, I can moderate stories and chapters so that unsafe content can be removed.
+
+Acceptance criteria:
+
+- Admin can view stories and chapters by status, author, genre, and report count.
+- Admin can block, hide, restore, or delete content according to platform rules.
+- Blocked chapters do not expose content.
+- Action is stored in moderation and audit tables.
+
+#### AD3 - Manage genres and tags
+
+As an admin, I can manage genres and blocked tags so that discovery remains organized.
+
+Acceptance criteria:
+
+- Admin can create and edit genres.
+- Admin can activate/deactivate genres.
+- Admin can block tags.
+- Blocked tags are not usable for new story tagging.
+
+#### AD4 - Review content reports
+
+As an admin or moderator, I can review content reports so that user complaints are handled.
+
+Acceptance criteria:
+
+- Admin can view open reports.
+- Admin can mark report as reviewing, resolved, or rejected.
+- Admin can link a moderation action to a report.
+- Reporter cannot access private moderation notes.
+
+#### AD5 - Grant test author-pass access
+
+As an admin, I can grant test author-pass access so that early-access logic can be tested before Stripe activation.
+
+Acceptance criteria:
+
+- Admin can grant reader access to an author's early-access chapters.
+- Grant can expire.
+- Grant can be revoked.
+- Access service treats active grant like an active subscription.
+- Action is audited.
+
+### Monetization-Ready Stories
+
+#### M1 - Store Stripe webhook events
+
+As the platform, I can store Stripe webhook events so that subscription state can later be processed reliably.
+
+Acceptance criteria:
+
+- Stripe webhook endpoint verifies signature before processing.
+- Duplicate Stripe events are ignored using `stripe_event_id` uniqueness.
+- Webhook payload is stored.
+- Processing error is stored if handling fails.
+
+#### M2 - Keep checkout disabled until launch-ready
+
+As the platform owner, I can keep checkout disabled so that no real payments happen before legal and payout setup is ready.
+
+Acceptance criteria:
+
+- `STRIPE_ENABLED=false` disables checkout creation.
+- Disabled checkout returns safe error/coming-soon response.
+- Frontend does not show live payment CTA when disabled.
+
+#### M3 - Enable monetization only for supported countries
+
+As the platform owner, I can restrict monetization by supported country so that Stripe Connect is only used where payouts are allowed.
+
+Acceptance criteria:
+
+- Author country is checked before onboarding.
+- Unsupported countries cannot start payout onboarding.
+- Admin can control supported country list through config or database.
+
+#### M4 - Unlock early chapters from verified access only
+
+As the platform, I can unlock early-access chapters only when subscription or test-grant access is verified server-side.
+
+Acceptance criteria:
+
+- Frontend success redirect does not unlock content by itself.
+- Access service checks active subscription or admin grant.
+- Expired/canceled subscriptions lose early-access permission.
+
+### MVP Out-of-Scope User Stories
+
+These should not be built in the first MVP unless explicitly reintroduced:
+
+- Native iOS app.
+- Native Android app.
+- Real-time chat.
+- Direct messages.
+- Complex ML recommendations.
+- In-app virtual currency.
+- Per-chapter micropayments.
+- Audiobook support.
+- Collaborative writing.
+- Advanced DRM.
+- Full creator tax automation.
+
+## Contractor Task Breakdown
+
+### Workstream 1 - Project Setup and Architecture Foundation
+
+Owner: Tech lead / full-stack contractor
+
+Tasks:
+
+- Create Turborepo monorepo structure.
+- Configure pnpm workspaces.
+- Add `turbo.json` task pipeline for `dev`, `build`, `lint`, `typecheck`, `test`, `db:migrate`, and `db:seed`.
+- Create `apps/web` Next.js app.
+- Create `apps/api` Node.js 24 LTS + NestJS app.
+- Create `apps/worker` scheduled job app.
+- Create shared packages: `auth`, `database`, `contracts`, `config`, `media`, `emails`, `logger`, `biome-config`, and `typescript-config`.
+- Configure TypeScript path aliases.
+- Configure Biome for formatting and linting.
+- Configure Husky `pre-commit` and `commit-msg` hooks.
+- Configure lint-staged for staged-file checks.
+- Configure Commitlint with Conventional Commits.
+- Configure type checking through Turborepo.
+- Configure environment variable validation.
+- Configure shared structured logger package.
+- Add Docker Compose for local PostgreSQL and Redis.
+- Add README with local setup instructions.
+
+Deliverables:
+
+- Repository can be cloned and run locally.
+- `web`, `api`, and `worker` apps start successfully.
+- Local PostgreSQL starts through Docker Compose.
+- CI runs Turborepo-powered format check, lint, typecheck, test, and build commands.
+- Shared logger package is available to API, worker, and frontend server code.
+
+Dependencies:
+
+- None.
+
+Acceptance criteria:
+
+- A new developer can run the system locally using documented commands.
+- Environment variables are documented in `.env.example`.
+- `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` are documented.
+- Pre-commit hook runs Biome/lint-staged checks.
+- Commit message hook enforces Conventional Commits.
+- No secrets are committed.
+
+---
+
+### Workstream 2 - Database and ORM
+
+Owner: Backend/database contractor
+
+Tasks:
+
+- Choose ORM: Prisma recommended for contractor familiarity, Drizzle acceptable if team prefers lighter SQL-first tooling.
+- Implement database schema for:
+  - user profiles
+  - author profiles
+  - media assets
+  - genres
+  - tags
+  - stories
+  - story genres
+  - story tags
+  - chapters
+  - library items
+  - reading progress
+  - story follows
+  - author follows
+  - author pass plans
+  - author subscriptions
+  - author subscriber grants
+  - Stripe events
+  - story metrics
+  - chapter metrics
+  - story feed scores
+  - content reports
+  - moderation actions
+  - audit logs
+
+- Add Better Auth required tables.
+- Add database migrations.
+- Add seed script for default genres.
+- Add database indexes.
+- Add repository layer or query services.
+- Add test database setup.
+
+Deliverables:
+
+- ORM schema file.
+- Migration files.
+- Seed script.
+- Repository/query service functions for core entities.
+- Database README.
+
+Dependencies:
+
+- Project setup.
+
+Acceptance criteria:
+
+- Fresh database can be migrated from zero.
+- Seed script creates default genres.
+- Unique constraints prevent duplicate usernames, author slugs, story slugs per author, chapter numbers, and duplicate library/follow records.
+- Important queries have indexes.
+
+---
+
+### Workstream 3 - Authentication and Authorization
+
+Owner: Backend/full-stack contractor
+
+Tasks:
+
+- Configure Better Auth with PostgreSQL adapter.
+- Implement email/password auth.
+- Implement email verification.
+- Implement password reset.
+- Add optional Google OAuth if enabled.
+- Mount auth routes in Next.js.
+- Add shared auth helper package.
+- Implement NestJS session validation guard.
+- Implement role guard for `reader`, `author`, `moderator`, `admin`.
+- Implement user status checks.
+- Add CSRF/session security configuration.
+- Add audit logs for login-sensitive and role-sensitive actions.
+
+Deliverables:
+
+- Working registration, login, logout, password reset, and email verification.
+- Protected API routes.
+- Role-based authorization utilities.
+- Auth tests.
+
+Dependencies:
+
+- Database schema.
+- Email provider configuration.
+
+Acceptance criteria:
+
+- User can register, verify email, log in, and log out.
+- Disabled user cannot log in or perform protected actions.
+- Author-only endpoints reject readers.
+- Admin-only endpoints reject non-admin users.
+- Auth sessions use secure HTTP-only cookies in production.
+
+---
+
+### Workstream 4 - Media Uploads
+
+Owner: Backend/frontend contractor
+
+Tasks:
+
+- Implement `MediaStorageService` interface.
+- Implement `CloudinaryMediaStorageService` for MVP.
+- Implement placeholder `S3CompatibleMediaStorageService` interface for future migration.
+- Add image validation: format, size, dimensions.
+- Add upload endpoints for author avatars and story covers.
+- Store media metadata in `media_assets` table.
+- Build frontend upload UI.
+- Add image preview and replace/remove behavior.
+
+Deliverables:
+
+- Cloudinary-backed image uploads.
+- Media asset database records.
+- Frontend upload components.
+- Storage adapter documentation.
+
+Dependencies:
+
+- Auth.
+- Database.
+- Cloudinary account.
+
+Acceptance criteria:
+
+- Author can upload avatar.
+- Author can upload story cover.
+- Invalid file types are rejected.
+- Oversized files are rejected.
+- Business logic does not call Cloudinary directly outside the media adapter.
+
+---
+
+### Workstream 5 - Public Frontend Pages
+
+Owner: Frontend contractor
+
+Tasks:
+
+- Convert Google Stitch GUI into production Next.js components.
+- Build responsive layout with TailwindCSS.
+- Build homepage/feed page.
+- Build story detail page.
+- Build chapter reading page.
+- Build author profile page.
+- Build genre page.
+- Build tag page.
+- Build search results page.
+- Build locked chapter state.
+- Add loading, empty, and error states.
+- Add SEO metadata, Open Graph tags, canonical URLs, and structured data where appropriate.
+- Add sitemap and robots configuration.
+
+Deliverables:
+
+- Responsive public web pages.
+- Reusable UI components.
+- SEO metadata implementation.
+- Sitemap generation.
+
+Dependencies:
+
+- API endpoints for stories, chapters, authors, genres, tags, search, and feeds.
+- GUI assets from Google Stitch.
+
+Acceptance criteria:
+
+- Public story pages render useful content server-side.
+- Public chapter pages render public content server-side.
+- Locked chapters do not expose restricted content in HTML or API response.
+- Pages are usable on desktop, tablet, and smartphone widths.
+- Sitemap includes public authors, stories, genres, tags, and chapters.
+
+---
+
+### Workstream 6 - Reader Features
+
+Owner: Full-stack contractor
+
+Tasks:
+
+- Build reader profile page.
+- Build library page.
+- Implement save/remove story from library.
+- Implement reading progress tracking API.
+- Implement continue-reading page.
+- Implement follow/unfollow story.
+- Implement follow/unfollow author.
+- Track chapter views and completion events.
+- Add frontend buttons and states for library/follow/progress.
+
+Deliverables:
+
+- Reader library system.
+- Reading progress system.
+- Continue-reading page.
+- Follow system.
+- Basic reader metrics.
+
+Dependencies:
+
+- Auth.
+- Story/chapter APIs.
+- Database schema.
+
+Acceptance criteria:
+
+- Logged-in reader can save and remove stories.
+- Logged-in reader can continue reading from latest progress.
+- Anonymous users are prompted to log in for library/progress features.
+- Duplicate library/follow records are not created.
+
+---
+
+### Workstream 7 - Author Dashboard and Publishing
+
+Owner: Full-stack contractor
+
+Tasks:
+
+- Build author onboarding/profile creation flow.
+- Build author dashboard.
+- Build story list page.
+- Build story create/edit form.
+- Build genre/tag selector.
+- Build story cover upload integration.
+- Build chapter list page.
+- Build chapter create/edit form.
+- Add restricted rich-text editor.
+- Sanitize and save chapter content.
+- Implement draft, schedule, publish-now, and archive actions.
+- Implement author preview mode.
+- Implement basic author analytics page.
+- Implement disabled monetization dashboard.
+
+Deliverables:
+
+- Author profile management.
+- Story management.
+- Chapter editor and scheduler.
+- Author analytics page.
+- Monetization placeholder page.
+
+Dependencies:
+
+- Auth and role guards.
+- Media uploads.
+- Story/chapter backend APIs.
+- Metrics tables.
+
+Acceptance criteria:
+
+- User can become an author.
+- Author can create a story.
+- Author can create and edit draft chapters.
+- Author can schedule early-access and public release dates.
+- Author cannot edit another author's content.
+- Chapter content is sanitized before rendering.
+
+---
+
+### Workstream 8 - Story and Chapter Backend APIs
+
+Owner: Backend contractor
+
+Tasks:
+
+- Implement story CRUD service.
+- Implement story metadata validation.
+- Implement slug generation and uniqueness checks.
+- Implement chapter CRUD service.
+- Implement chapter content sanitizer.
+- Implement chapter access service.
+- Implement public story/chapter read APIs.
+- Implement author story/chapter management APIs.
+- Implement story counters.
+- Implement audit logging for publish/archive/delete actions.
+
+Deliverables:
+
+- Story API module.
+- Chapter API module.
+- Access control service.
+- Unit/integration tests.
+
+Dependencies:
+
+- Database.
+- Auth.
+- Media service.
+
+Acceptance criteria:
+
+- API enforces ownership and role checks.
+- Draft chapters are not publicly readable.
+- Early-access chapters are readable only by owner, admin/moderator, active subscriber, or active test grant.
+- Public chapters are readable by everyone.
+- Archived and blocked chapters do not expose content to readers.
+
+---
+
+### Workstream 9 - Scheduled Release Worker
+
+Owner: Backend/DevOps contractor
+
+Tasks:
+
+- Implement scheduled worker app.
+- Add job to promote chapters from scheduled to early-access.
+- Add job to promote chapters to public.
+- Update story counters after release.
+- Refresh feed score after release.
+- Add idempotency so reruns are safe.
+- Add logs and failure handling.
+- Configure MVP cron provider.
+
+Deliverables:
+
+- Worker app.
+- Release promotion job.
+- Deployment/cron configuration.
+- Worker tests.
+
+Dependencies:
+
+- Chapter API/database.
+- Feed score service.
+
+Acceptance criteria:
+
+- Due early-access chapters become readable to eligible users.
+- Due public chapters become readable to everyone.
+- Running worker multiple times does not corrupt counters.
+- Worker logs success and failure states.
+
+---
+
+### Workstream 10 - Discovery, Search, and Feed
+
+Owner: Backend/full-stack contractor
+
+Tasks:
+
+- Implement genre feed API.
+- Implement tag feed API.
+- Implement home feed API.
+- Implement advanced search API.
+- Implement PostgreSQL full-text search.
+- Implement feed score calculation job.
+- Implement search filters and sorting.
+- Implement frontend feed/search/filter UI.
+- Add pagination.
+- Add empty states.
+
+Deliverables:
+
+- Feed APIs.
+- Search API.
+- Feed score job.
+- Frontend discovery pages.
+
+Dependencies:
+
+- Story/chapter data.
+- Metrics data.
+- Frontend pages.
+
+Acceptance criteria:
+
+- Home feed returns only eligible public stories.
+- Genre feed filters by selected genre.
+- Search supports query and filters.
+- Sort options work as expected.
+- Feed results are paginated.
+
+---
+
+### Workstream 11 - Stripe-Ready Monetization, Disabled by Default
+
+Owner: Backend contractor
+
+Tasks:
+
+- Add monetization feature flags.
+- Implement author pass plan APIs.
+- Implement admin test grant APIs.
+- Implement subscription access checks.
+- Implement Stripe webhook endpoint.
+- Verify Stripe webhook signatures.
+- Store Stripe webhook events.
+- Add disabled checkout endpoint behavior.
+- Add country support config.
+- Add frontend disabled monetization messaging.
+
+Deliverables:
+
+- Stripe-ready backend module.
+- Admin test grants.
+- Disabled monetization UI.
+- Webhook storage.
+
+Dependencies:
+
+- Auth.
+- Database.
+- Chapter access service.
+
+Acceptance criteria:
+
+- `STRIPE_ENABLED=false` prevents checkout creation.
+- Webhooks are stored and deduplicated.
+- Admin can create/revoke test author-pass grants.
+- Test grants unlock early-access chapters.
+- Unsupported author countries cannot start onboarding.
+
+---
+
+### Workstream 12 - Admin and Moderation
+
+Owner: Full-stack contractor
+
+Tasks:
+
+- Build admin layout.
+- Build user management page.
+- Build story moderation page.
+- Build chapter moderation page.
+- Build content report queue.
+- Build genre management page.
+- Build tag blocking page.
+- Build audit log viewer.
+- Implement admin backend APIs.
+- Implement moderator/admin role guards.
+
+Deliverables:
+
+- Admin dashboard.
+- Moderation tools.
+- Report handling.
+- Audit log viewer.
+
+Dependencies:
+
+- Auth and roles.
+- Story/chapter APIs.
+- Moderation tables.
+
+Acceptance criteria:
+
+- Admin can disable users.
+- Admin can block/hide stories and chapters.
+- Admin can manage genres and blocked tags.
+- Admin actions are recorded in audit logs.
+- Non-admin users cannot access admin pages or APIs.
+
+---
+
+### Workstream 13 - Email and Notifications
+
+Owner: Backend contractor
+
+Tasks:
+
+- Configure email provider.
+- Build email templates for verification and password reset.
+- Add optional new-chapter notification template.
+- Add email sending adapter.
+- Add delivery error logging.
+- Ensure unsubscribe/preferences path exists if marketing/update emails are sent.
+
+Deliverables:
+
+- Email adapter.
+- Transactional auth emails.
+- Optional notification emails.
+
+Dependencies:
+
+- Auth.
+- Email provider account.
+
+Acceptance criteria:
+
+- Verification emails send successfully.
+- Password reset emails send successfully.
+- Email provider can be changed through adapter/config.
+- Sensitive tokens are not logged.
+
+---
+
+### Workstream 14 - DevOps and Deployment
+
+Owner: DevOps/full-stack contractor
+
+Tasks:
+
+- Configure MVP hosting provider.
+- Configure frontend deployment.
+- Configure API deployment.
+- Configure worker deployment.
+- Configure managed PostgreSQL.
+- Configure Cloudinary environment.
+- Configure production environment variables.
+- Configure domain and HTTPS.
+- Configure cron/scheduler.
+- Configure database backups or provider backup policy.
+- Add deployment documentation.
+- Add Dockerfile for API and worker.
+- Keep cloud-ready deployment notes for AWS/GCP/Azure.
+
+Deliverables:
+
+- Production/staging deployment.
+- CI/CD pipeline.
+- Dockerfiles.
+- Deployment runbook.
+- Backup/restore notes.
+
+Dependencies:
+
+- Project setup.
+- Environment/provider accounts.
+
+Acceptance criteria:
+
+- Staging environment is deployable from main branch or release branch.
+- Production deployment is documented.
+- API and worker can run as containers.
+- Secrets are stored in hosting provider secret manager/environment settings.
+- Database backup strategy is documented.
+
+---
+
+### Workstream 15 - Logging and Observability
+
+Owner: Backend/DevOps contractor
+
+Tasks:
+
+- Create `packages/logger` shared package.
+- Implement structured JSON logger.
+- Add local pretty logging for development only.
+- Add log redaction for passwords, tokens, cookies, auth headers, Stripe secrets, Cloudinary secrets, and other sensitive values.
+- Add request ID middleware/interceptor for NestJS API.
+- Add request ID propagation from Next.js server calls to API.
+- Add request logging interceptor for method, route, status, duration, user ID, role, IP, and user agent.
+- Add worker job logging for job start, success, failure, duration, and affected row counts.
+- Add standardized business event log names.
+- Add Sentry or equivalent error tracking hooks.
+- Add database slow query logging threshold.
+- Document log retention expectations.
+
+Deliverables:
+
+- Shared logger package.
+- API request logging middleware/interceptor.
+- Worker logging utilities.
+- Error tracking integration.
+- Logging documentation.
+
+Dependencies:
+
+- Project setup.
+- Config package.
+- Auth for user context enrichment.
+
+Acceptance criteria:
+
+- Every API request has a request ID.
+- Response includes `x-request-id`.
+- Logs include service name, environment, request ID, route, status, and duration.
+- Authenticated logs include safe user ID and role.
+- Sensitive fields are redacted.
+- Worker jobs log start, finish, failure, duration, and affected counts.
+- Unhandled API and worker errors are captured by error tracking.
+- Full chapter content, auth cookies, tokens, passwords, and secrets are never logged.
+
+---
+
+### Workstream 16 - Security Hardening
+
+Owner: Backend/security-minded contractor
+
+Tasks:
+
+- Add rate limiting for auth, publishing, uploads, and search.
+- Add request validation using DTOs/Zod/class-validator.
+- Add HTML sanitization for chapter content.
+- Add upload validation.
+- Add CSRF protection where required.
+- Add secure headers.
+- Add CORS policy.
+- Add audit logging for sensitive actions.
+- Add authorization tests for ownership boundaries.
+- Verify locked chapter content is not leaked.
+
+Deliverables:
+
+- Security middleware/configuration.
+- Validation layer.
+- Authorization test suite.
+- Security checklist.
+
+Dependencies:
+
+- Auth.
+- Story/chapter APIs.
+
+Acceptance criteria:
+
+- Unauthorized users cannot mutate data.
+- Authors cannot access another author's drafts.
+- Locked content is not returned by API or rendered HTML.
+- Malicious HTML is sanitized.
+- Rate limits protect high-risk endpoints.
+
+---
+
+### Workstream 17 - QA and Testing
+
+Owner: QA contractor / full-stack contractor
+
+Tasks:
+
+- Create test plan.
+- Test request logging and request ID propagation.
+- Test sensitive log redaction.
+- Add unit tests for access rules, feed score, slug generation, and date scheduling.
+- Add API integration tests.
+- Add frontend component smoke tests.
+- Add end-to-end tests for core flows.
+- Test responsive layouts.
+- Test SEO output for public pages.
+- Test auth and role boundaries.
+- Test scheduled release worker.
+- Test Cloudinary upload failure cases.
+- Test disabled Stripe behavior.
+- Test that locked chapter content is not present in logs.
+- Perform regression testing before launch.
+
+Core E2E scenarios:
+
+- Reader registration and login.
+- Author creates profile.
+- Author creates story.
+- Author creates and schedules chapter.
+- Reader sees locked early-access chapter.
+- Admin grants test author-pass access.
+- Reader can read early-access chapter after grant.
+- Chapter becomes public after scheduled release.
+- Reader saves story to library.
+- Reader progress is saved.
+- Admin blocks chapter and content is no longer readable.
+
+Deliverables:
+
+- QA test plan.
+- Automated test suite.
+- Manual regression checklist.
+- Bug report template.
+- Launch sign-off report.
+
+Dependencies:
+
+- Functional features complete.
+
+Acceptance criteria:
+
+- Critical user flows pass.
+- Access-control tests pass.
+- No known blocker bugs remain.
+- MVP works on major desktop and mobile browsers.
+- Public pages have expected SEO metadata.
+- Logs contain request IDs and redact sensitive values.
+
+---
+
+### Suggested Contractor Team Composition
+
+Minimum lean team:
+
+- 1 full-stack lead.
+- 1 frontend contractor.
+- 1 backend contractor.
+- 1 QA contractor part-time.
+
+Better team:
+
+- 1 technical lead/architect.
+- 1 frontend contractor.
+- 1 backend API contractor.
+- 1 backend/database contractor.
+- 1 DevOps contractor part-time.
+- 1 QA contractor part-time.
+
+### Suggested Build Order
+
+1. Project setup.
+2. Database schema.
+3. Auth.
+4. Media uploads.
+5. Author/story/chapter backend.
+6. Public frontend pages.
+7. Author dashboard.
+8. Reader library/progress.
+9. Discovery/search/feed.
+10. Release worker.
+11. Admin/moderation.
+12. Stripe-ready disabled monetization.
+13. Logging and observability.
+14. Security hardening.
+15. QA and launch.
+
+### Definition of Done for Contractor Delivery
+
+A task is done only when:
+
+- Code is merged.
+- Tests are added or updated.
+- Biome formatting/linting passes.
+- Type checking passes.
+- Feature works in staging.
+- API errors are handled.
+- Loading and empty states are handled where relevant.
+- Authorization rules are enforced server-side.
+- Documentation or README is updated if setup/config changes.
+- No secrets are committed.
+- Commit message follows Conventional Commits.
+- The feature passes acceptance criteria.
+
+## Implementation
+
+### Phase 0 - Project Setup
+
+1. Create Turborepo monorepo with `apps/web`, `apps/api`, `apps/worker`, and shared packages.
+2. Configure pnpm workspaces and root `turbo.json` pipeline.
+3. Add Biome formatting/linting, Husky Git hooks, lint-staged, and Commitlint.
+4. Add Next.js + TailwindCSS frontend.
+5. Add NestJS API running on Node.js 24 LTS.
+6. Add PostgreSQL connection and migration tool.
+7. Add Docker Compose for local PostgreSQL and Redis.
+8. Add environment validation.
+9. Add shared structured logger package.
+10. Add CI checks: format check, lint, typecheck, tests, migration check, build.
+
+Deliverables:
+
+- Local developer setup works from README.
+- Frontend and API can run locally.
+- Database migrations can run locally and in deployment.
+
+### Phase 1 - Auth and User Profiles
+
+1. Install and configure Better Auth.
+2. Create PostgreSQL-backed auth/session tables.
+3. Add email/password auth.
+4. Add email verification and password reset.
+5. Add optional Google OAuth.
+6. Create `user_profiles` table linked to Better Auth user ID.
+7. Add role and status checks.
+8. Add NestJS session validation guard.
+
+Deliverables:
+
+- User can register, verify email, log in, log out, and reset password.
+- API can identify current user.
+- Admin can disable a user.
+
+### Phase 2 - Author and Story Publishing
+
+1. Add author profile creation.
+2. Add story create/edit/list/delete.
+3. Add Cloudinary upload for story covers and author avatars.
+4. Add genres and tags.
+5. Add story metadata validation.
+6. Add public story page with SEO metadata.
+7. Add author profile page.
+
+Deliverables:
+
+- User can become an author.
+- Author can create and edit story metadata.
+- Public readers can view author and story pages.
+
+### Phase 3 - Chapter Editor and Release Scheduling
+
+1. Add restricted rich-text editor.
+2. Store `editor_json`, sanitized `content_html`, and `content_text`.
+3. Add chapter draft, schedule, publish-now, archive flows.
+4. Add `early_access_at` and `public_at` scheduling.
+5. Add release worker.
+6. Add chapter access service.
+7. Add public chapter page.
+
+Deliverables:
+
+- Author can create drafts and schedule chapters.
+- Public chapters are readable.
+- Early-access chapters are locked unless access is granted.
+- Worker promotes scheduled chapters automatically.
+
+### Phase 4 - Reader Features
+
+1. Add library/bookmark system.
+2. Add reading progress tracking.
+3. Add continue-reading page.
+4. Add story and author follows.
+5. Add basic chapter view/completion metrics.
+
+Deliverables:
+
+- Reader can save stories.
+- Reader can continue where they left off.
+- Platform records basic engagement metrics.
+
+### Phase 5 - Discovery and Search
+
+1. Add genre feeds.
+2. Add tag pages.
+3. Add home feed.
+4. Add PostgreSQL full-text search.
+5. Add advanced filters.
+6. Add feed score job.
+7. Add sitemap generation.
+
+Deliverables:
+
+- Reader can discover stories by feed, genre, tag, search, and filters.
+- Public content is SEO-indexable.
+- Feed scores refresh on schedule.
+
+### Phase 6 - Stripe-Ready Monetization, Disabled by Default
+
+1. Add author pass plan tables.
+2. Add author subscriptions tables.
+3. Add admin test grants.
+4. Add disabled monetization dashboard.
+5. Add Stripe webhook endpoint and event table.
+6. Add feature flags: `STRIPE_ENABLED=false`, country support list, admin enablement.
+7. Add checkout and customer portal endpoints but keep disabled until activation.
+
+Deliverables:
+
+- Architecture is ready for Stripe.
+- Early-access access logic can be tested with admin grants.
+- No real payments are active until explicitly enabled.
+
+### Phase 7 - Admin and Moderation
+
+1. Add admin dashboard.
+2. Add user moderation.
+3. Add story/chapter moderation.
+4. Add content reports.
+5. Add genre/tag management.
+6. Add audit logs.
+
+Deliverables:
+
+- Admin can manage unsafe or broken content.
+- Admin can disable users, authors, stories, and chapters.
+- Important actions are auditable.
+
+### Phase 8 - Logging and Observability
+
+1. Add shared structured logger package.
+2. Add API request logging with request IDs.
+3. Add worker job logging.
+4. Add frontend server-side logging for route handlers/server actions.
+5. Add error tracking integration.
+6. Add slow query logging.
+7. Add log redaction rules.
+8. Add logging documentation.
+
+Deliverables:
+
+- API, worker, and frontend server logs are structured and searchable.
+- Request IDs propagate across frontend and API.
+- Sensitive values are redacted.
+- Errors are captured in an error tracking tool.
+
+### Phase 9 - Deployment
+
+1. Deploy frontend to Vercel, Netlify, or Cloudflare.
+2. Deploy API to Render, Railway, Fly.io, or container host.
+3. Deploy PostgreSQL to Neon/Supabase/Railway/Render or managed Postgres.
+4. Configure Cloudinary.
+5. Configure email provider.
+6. Configure cron/release worker.
+7. Add production environment variables.
+8. Add backup/export process for database and media metadata.
+
+Deliverables:
+
+- MVP production environment is live.
+- Deployment can later migrate to AWS/GCP/Azure using containers and managed services.
+
+## Milestones
+
+### Milestone 1 - Foundation
+
+- Turborepo monorepo ready.
+- Next.js app ready.
+- Bun + NestJS API ready.
+- PostgreSQL migrations ready.
+- Better Auth configured.
+
+Acceptance criteria:
+
+- Developer can run the full system locally.
+- User can register and log in.
+- API can authenticate requests.
+
+### Milestone 2 - Publishing Core
+
+- Author profiles.
+- Story CRUD.
+- Genres and tags.
+- Cloudinary uploads.
+- Public story and author pages.
+
+Acceptance criteria:
+
+- Author can create a story with cover, description, genres, and tags.
+- Public user can view the story page.
+- Story page has SEO metadata.
+
+### Milestone 3 - Chapter System
+
+- Chapter editor.
+- Draft and scheduled chapters.
+- Public chapters.
+- Early-access chapters.
+- Release worker.
+- Chapter access service.
+
+Acceptance criteria:
+
+- Author can schedule a chapter for early access and public release.
+- Reader without access sees locked state.
+- Reader with test grant can read early chapter.
+- Public release happens automatically.
+
+### Milestone 4 - Reader Experience
+
+- Library.
+- Reading progress.
+- Continue reading.
+- Follows.
+- Basic metrics.
+
+Acceptance criteria:
+
+- Reader can save a story.
+- Reader progress updates after reading.
+- Continue-reading list shows latest position.
+
+### Milestone 5 - Discovery
+
+- Home feed.
+- Genre feeds.
+- Tag pages.
+- Search and filters.
+- Feed score job.
+- Sitemap.
+
+Acceptance criteria:
+
+- Reader can find stories using search and filters.
+- Genre pages list ranked stories.
+- Sitemap exposes public indexable pages.
+
+### Milestone 6 - Monetization-Ready
+
+- Stripe-ready data model.
+- Webhook endpoint.
+- Disabled author monetization dashboard.
+- Admin test grants.
+
+Acceptance criteria:
+
+- No real payment is active by default.
+- Admin can grant test author-pass access.
+- Stripe webhooks can be tested in sandbox mode.
+
+### Milestone 7 - Admin and Launch Hardening
+
+- Admin moderation.
+- Content reports.
+- Audit logs.
+- Rate limits.
+- Structured logging.
+- Request ID propagation.
+- Error tracking.
+- Production deployment.
+
+Acceptance criteria:
+
+- Admin can disable harmful users/content.
+- Errors are tracked.
+- MVP can be safely opened to beta users.
+
+## Gathering Results
+
+The MVP should be evaluated by product, technical, and monetization-readiness metrics.
+
+### Product Metrics
+
+- Number of registered users.
+- Number of active readers per day/week/month.
+- Number of active authors.
+- Number of published stories.
+- Number of public chapters.
+- Average chapters read per session.
+- Library adds per story.
+- Search usage and search-to-read conversion.
+- Genre feed click-through rate.
+- Reader retention after 1, 7, and 30 days.
+
+### Publishing Metrics
+
+- Average time for author to create first story.
+- Average time for author to publish first chapter.
+- Number of scheduled chapters.
+- Number of authors publishing weekly.
+- Chapter completion rate.
+- Story follow rate.
+
+### Technical Metrics
+
+- Log coverage for API, worker, and frontend server errors.
+- Percentage of API requests with request ID.
+- Error tracking event volume.
+- Public page response time.
+- API p95 latency.
+- Error rate.
+- Database slow queries.
+- Scheduled chapter release success rate.
+- Search response time.
+- Feed refresh duration.
+- Uptime.
+- Worker job success/failure counts.
+- Log redaction test pass rate.
+
+### SEO Metrics
+
+- Number of indexed story pages.
+- Number of indexed chapter pages.
+- Number of indexed author pages.
+- Organic search impressions.
+- Organic search clicks.
+- Duplicate/canonical page issues.
+- Sitemap submission success.
+
+### Monetization-Readiness Metrics
+
+Because Stripe is disabled at MVP launch, track readiness instead of revenue:
+
+- Number of authors eligible for monetization.
+- Number of authors interested in Author Pass.
+- Number of readers clicking locked early-access chapters.
+- Number of admin-granted test passes used.
+- Conversion from locked chapter page to email waitlist or interest signal.
+
+### Launch Decision Checklist
+
+Before enabling real Stripe payments:
+
+- Legal terms and creator payout terms are ready.
+- Supported payout countries are defined.
+- Tax and platform-fee handling is reviewed.
+- Refund/cancellation policy is published.
+- Stripe Connect onboarding is tested.
+- Webhook subscription state is reliable.
+- Admin can disable monetization for an author.
+- Locked chapter access is fully server-enforced.
+
+## AI Agent Execution Prompt
+
+Use the following prompt to instruct an AI coding agent to implement this MVP. Paste the full architecture spec above together with this prompt into the agent context.
+
+```text
+You are a senior full-stack AI coding agent. Your task is to implement the MVP web novel platform described in the attached architecture specification.
+
+Project goal:
+Build a responsive, SEO-friendly MVP web platform similar to Wattpad with author early-access monetization architecture prepared but disabled by default. Readers can register, discover, read, save, and track stories. Authors can publish stories and scheduled chapters. Admins can moderate content. Stripe is architected but disabled for launch.
+
+Primary technical stack:
+- Monorepo: Turborepo + Bun workspaces
+- Frontend: Next.js App Router + TailwindCSS
+- Backend API: Bun + NestJS, with Node.js compatibility fallback if required
+- Worker: Bun/NestJS-compatible scheduled worker app
+- Auth: Better Auth with PostgreSQL-backed sessions
+- Database: PostgreSQL
+- ORM: Prefer Prisma unless the repository already uses Drizzle
+- Media: Cloudinary for MVP, behind a MediaStorageService interface
+- Future storage compatibility: S3-compatible storage such as S3, MinIO, RustFS, or Cloudflare R2
+- Search: PostgreSQL full-text search for MVP
+- Payments: Stripe-ready data model and webhook endpoint, but STRIPE_ENABLED=false by default
+- Deployment target: easy MVP hosting first, cloud-provider-ready later through containers and env-based config
+
+Non-negotiable architecture rules:
+1. Use Turborepo for monorepo task orchestration.
+2. Use Bun workspaces for package management where compatible.
+3. Keep frontend, API, worker, and shared packages separated.
+4. Apps must not import from other apps directly. Apps may import only from shared packages.
+5. Keep all provider-specific code behind adapters or service interfaces.
+6. Do not hard-code Cloudinary-specific URLs into domain logic.
+7. Do not activate real Stripe checkout while STRIPE_ENABLED=false.
+8. Do not expose draft, scheduled, archived, blocked, or locked early-access chapter content to unauthorized users.
+9. Enforce all authorization server-side.
+10. Public story, author, genre, tag, and public chapter pages must be SEO-friendly.
+
+Target repository structure:
+
+web-novel-platform/
+  apps/
+    web/                  # Next.js + TailwindCSS frontend
+    api/                  # Node.js 24 LTS + NestJS API
+    worker/               # Scheduled jobs
+  packages/
+    auth/                 # Better Auth config and helpers
+    database/             # ORM schema, migrations, seeds
+    config/               # Shared env validation
+    contracts/            # DTOs, Zod schemas, API types
+    ui/                   # Shared UI components if useful
+    media/                # Cloudinary and S3-compatible adapters
+    emails/               # Email templates and adapter
+    eslint-config/        # Shared lint config
+    typescript-config/    # Shared tsconfig presets
+  docker/
+  infra/
+    docker-compose.yml
+  docs/
+  package.json
+  turbo.json
+  pnpm-lock.yaml
+  tsconfig.json
+
+Implementation approach:
+Work incrementally. After every major step, run lint, typecheck, tests where available, and build. Do not skip acceptance criteria. Prefer small, reviewable commits or checkpoints.
+
+Phase 0 - Foundation:
+1. Create the Turborepo monorepo.
+2. Configure Bun workspaces.
+3. Create apps/web using Next.js App Router and TailwindCSS.
+4. Create apps/api using NestJS runnable with Bun where compatible.
+5. Create apps/worker for scheduled jobs.
+6. Create shared packages: auth, database, config, contracts, media, emails, eslint-config, typescript-config.
+7. Add root turbo.json with dev, build, lint, typecheck, test, db:migrate, and db:seed tasks.
+8. Add Docker Compose for PostgreSQL and Redis.
+9. Add .env.example with all required environment variables.
+10. Add README with local development instructions.
+
+Acceptance criteria for Phase 0:
+- bun install works.
+- bun run dev starts web/API where possible.
+- bun run build works or has documented pending blockers.
+- docker compose starts PostgreSQL and Redis.
+- No secrets are committed.
+
+Phase 1 - Database:
+1. Implement PostgreSQL schema from the architecture spec.
+2. Add Better Auth required tables.
+3. Add user_profiles, author_profiles, media_assets, genres, tags, stories, story_genres, story_tags, chapters, library_items, reading_progress, story_follows, author_follows, author_pass_plans, author_subscriptions, author_subscriber_grants, stripe_events, story_metric_daily, chapter_metric_daily, story_feed_scores, content_reports, moderation_actions, and audit_logs.
+4. Add indexes and unique constraints from the spec.
+5. Add seed script for default genres.
+6. Add database package exports for client and repositories.
+
+Acceptance criteria for Phase 1:
+- Fresh database migrates from zero.
+- Seed script creates default genres.
+- Unique constraints prevent duplicate usernames, author slugs, story slugs per author, chapter numbers per story, duplicate library records, and duplicate follows.
+
+Phase 2 - Auth:
+1. Configure Better Auth in packages/auth.
+2. Mount browser-facing auth routes in apps/web at /api/auth/*.
+3. Implement email/password registration and login.
+4. Implement email verification and password reset hooks/stubs.
+5. Add optional Google OAuth only if env vars are present.
+6. Create user_profiles when a user registers.
+7. Implement API session validation in apps/api.
+8. Add role guards for reader, author, moderator, admin.
+9. Add user status checks so disabled users cannot act.
+
+Acceptance criteria for Phase 2:
+- User can register, log in, log out, and request password reset.
+- Current user can be resolved by API.
+- Author-only routes reject normal readers.
+- Admin-only routes reject non-admin users.
+
+Phase 3 - Media:
+1. Implement MediaStorageService interface in packages/media.
+2. Implement CloudinaryMediaStorageService.
+3. Add S3CompatibleMediaStorageService placeholder for future provider support.
+4. Add upload validation for image type, size, and dimensions.
+5. Add endpoints for avatar and story cover uploads.
+6. Store media metadata in media_assets.
+
+Acceptance criteria for Phase 3:
+- Author can upload avatar.
+- Author can upload story cover.
+- Invalid or oversized files are rejected.
+- Business logic only talks to MediaStorageService, not Cloudinary directly.
+
+Phase 4 - Story and Chapter APIs:
+1. Implement author profile creation and update.
+2. Implement story CRUD with validation, slug generation, genre/tag assignment, and ownership checks.
+3. Implement chapter CRUD with draft, scheduled, early_access, public, archived, and blocked states.
+4. Store chapter editor_json, sanitized content_html, content_text, word_count, and reading_time_minutes.
+5. Implement chapter access service exactly according to the spec.
+6. Implement public read APIs for stories, authors, chapters, genres, tags, home feed, genre feed, and search.
+7. Implement author APIs for story/chapter management.
+8. Add audit logs for publish, archive, delete, and moderation-sensitive actions.
+
+Acceptance criteria for Phase 4:
+- Draft chapters are not publicly readable.
+- Scheduled chapters are not publicly readable before release.
+- Early-access chapters are readable only by owner, admin/moderator, active subscriber, or active test grant.
+- Public chapters are readable by everyone.
+- Archived and blocked chapters do not expose content to readers.
+
+Phase 5 - Frontend Public Pages:
+1. Convert the provided Google Stitch GUI into production Next.js/Tailwind components.
+2. Build responsive layout.
+3. Build homepage/feed page.
+4. Build story detail page.
+5. Build chapter reading page.
+6. Build author profile page.
+7. Build genre page.
+8. Build tag page.
+9. Build search page with filters.
+10. Build locked chapter state.
+11. Add SEO metadata, Open Graph tags, canonical URLs, and sitemap.
+
+Acceptance criteria for Phase 5:
+- Public story pages render useful content server-side.
+- Public chapter pages render public content server-side.
+- Locked chapters do not leak content in HTML or API response.
+- Pages work on desktop, tablet, and mobile widths.
+
+Phase 6 - Author Dashboard:
+1. Build author onboarding/profile flow.
+2. Build author dashboard.
+3. Build story list, create, and edit pages.
+4. Build chapter list, create, and edit pages.
+5. Add restricted rich-text editor.
+6. Add chapter schedule form for early_access_at and public_at.
+7. Add publish-now and archive actions.
+8. Add basic analytics page.
+9. Add disabled monetization dashboard.
+
+Acceptance criteria for Phase 6:
+- User can become an author.
+- Author can create a story.
+- Author can create, edit, schedule, publish, and archive chapters.
+- Author cannot edit another author's content.
+
+Phase 7 - Reader Features:
+1. Build reader library page.
+2. Implement save/remove story.
+3. Implement reading progress tracking.
+4. Build continue-reading page.
+5. Implement story follow and author follow.
+6. Track chapter views and completions.
+
+Acceptance criteria for Phase 7:
+- Reader can save and remove stories.
+- Reader progress updates after reading.
+- Continue-reading list shows latest position.
+- Duplicate library/follow records are prevented.
+
+Phase 8 - Discovery, Search, and Feed:
+1. Implement PostgreSQL full-text search.
+2. Implement home feed, genre feed, and tag feed.
+3. Implement advanced filters: query, genre, tag, language, story status, maturity rating, minimum chapter count, updated-within range.
+4. Implement feed score calculation job from the spec.
+5. Add sorting: relevance, trending, newest update, most read, completed.
+6. Add pagination.
+
+Acceptance criteria for Phase 8:
+- Home feed returns only eligible public stories.
+- Genre feed filters correctly.
+- Search supports query and filters.
+- Feed results are paginated and deterministic.
+
+Phase 9 - Scheduled Release Worker:
+1. Implement worker job that runs every 5-15 minutes.
+2. Promote scheduled chapters to early_access when early_access_at <= now.
+3. Promote scheduled or early_access chapters to public when public_at <= now.
+4. Update story counters.
+5. Refresh feed scores.
+6. Make worker idempotent.
+7. Log success/failure states.
+
+Acceptance criteria for Phase 9:
+- Due early-access chapters become readable to eligible users.
+- Due public chapters become readable to everyone.
+- Rerunning worker does not corrupt counters.
+
+Phase 10 - Monetization-Ready, Disabled by Default:
+1. Implement author pass plan tables and APIs.
+2. Implement author subscription table support.
+3. Implement admin test grants.
+4. Implement Stripe webhook endpoint and signature verification.
+5. Store Stripe events idempotently.
+6. Add checkout/customer portal endpoint stubs that return disabled/coming-soon when STRIPE_ENABLED=false.
+7. Add country support config.
+8. Ensure access service treats active test grants like subscriptions.
+
+Acceptance criteria for Phase 10:
+- STRIPE_ENABLED=false prevents checkout creation.
+- Stripe webhook events are stored and deduplicated.
+- Admin can create/revoke test author-pass grants.
+- Test grants unlock early-access chapters.
+
+Phase 11 - Admin and Moderation:
+1. Build admin dashboard.
+2. Add user management.
+3. Add story/chapter moderation.
+4. Add content report queue.
+5. Add genre management.
+6. Add tag blocking.
+7. Add audit log viewer.
+8. Enforce admin/moderator route guards.
+
+Acceptance criteria for Phase 11:
+- Admin can disable users.
+- Admin can block/hide stories and chapters.
+- Admin can manage genres and blocked tags.
+- Non-admin users cannot access admin pages or APIs.
+
+Phase 12 - Security, QA, and Launch:
+1. Add rate limiting for auth, publishing, uploads, and search.
+2. Add DTO validation for all mutation endpoints.
+3. Add HTML sanitization for chapter content.
+4. Add secure headers and CORS policy.
+5. Add error handling and structured logs.
+6. Add Sentry or equivalent error tracking hooks.
+7. Add unit tests for access rules, feed score, slug generation, and scheduling.
+8. Add integration tests for API flows.
+9. Add E2E tests for core flows.
+10. Add deployment docs and Dockerfiles for API/worker.
+
+Core E2E tests:
+- Reader registration and login.
+- Author creates profile.
+- Author creates story.
+- Author creates and schedules chapter.
+- Reader sees locked early-access chapter.
+- Admin grants test author-pass access.
+- Reader can read early-access chapter after grant.
+- Chapter becomes public after scheduled release.
+- Reader saves story to library.
+- Reader progress is saved.
+- Admin blocks chapter and content is no longer readable.
+
+Acceptance criteria for Phase 12:
+- Critical E2E tests pass.
+- Access-control tests pass.
+- Public pages include SEO metadata.
+- API and worker can run as containers.
+- No known blocker bugs remain.
+
+Coding standards:
+- Use TypeScript everywhere.
+- Prefer explicit DTOs and validation schemas.
+- Keep domain services testable.
+- Do not put business logic inside React components.
+- Do not put SQL directly in controllers unless unavoidable.
+- Use repository/service boundaries.
+- Keep provider-specific integrations in adapter packages or modules.
+- Return consistent API errors.
+- Add loading, empty, and error states to frontend screens.
+- Update README/docs when setup changes.
+
+Definition of done:
+A task is done only when code is implemented, typed, linted, tested where appropriate, documented if configuration changed, and accepted against the criteria above. Do not mark incomplete placeholders as done. If a feature cannot be completed because credentials or external accounts are missing, create a safe stub, document the missing requirement, and keep the app runnable.
+
+Start with Phase 0 and proceed phase by phase. Before beginning each phase, inspect the existing repository state. Do not overwrite working code unnecessarily. After each phase, summarize what changed, what commands were run, what passed, what failed, and what remains.
+```
+
+### Short AI Agent Prompt
+
+Use this shorter version when the agent already has the full spec in context.
+
+```text
+Implement the MVP web novel platform from the attached SPEC-001 architecture document.
+
+Use Turborepo + Bun workspaces. Create apps/web, apps/api, apps/worker and shared packages auth, database, config, contracts, media, emails, eslint-config, and typescript-config.
+
+Use Next.js App Router + TailwindCSS for the frontend, Bun + NestJS for the backend API, PostgreSQL with Prisma preferred for data, Better Auth for auth, Cloudinary behind a MediaStorageService for MVP media, PostgreSQL full-text search for MVP search, and Stripe-ready tables/webhook with STRIPE_ENABLED=false by default.
+
+Build phase by phase:
+1. Foundation monorepo, Docker Compose, env validation, CI scripts.
+2. Database schema, migrations, seed genres.
+3. Better Auth and role/session guards.
+4. Media adapter and uploads.
+5. Story/chapter APIs and server-side chapter access control.
+6. SEO public pages.
+7. Author dashboard and chapter scheduling.
+8. Reader library, progress, and follows.
+9. Discovery/search/feed score job.
+10. Scheduled release worker.
+11. Stripe-ready disabled monetization and admin test grants.
+12. Admin/moderation.
+13. Security hardening, tests, and deployment docs.
+
+Critical constraints:
+- Never expose unauthorized chapter content.
+- Enforce authorization server-side.
+- Do not activate real Stripe checkout while STRIPE_ENABLED=false.
+- Keep provider-specific code behind adapters.
+- Public story, author, genre, tag, and public chapter pages must be SEO-friendly.
+- Apps must not import other apps directly; use shared packages only.
+
+After each phase, run lint, typecheck, tests where available, and build. Report what changed, commands run, pass/fail status, and remaining blockers.
+```
+
+## Need Professional Help in Developing Your Architecture?
+
+Please contact me at [sammuti.com](https://sammuti.com) :)
+
+## Open Questions Before Expanding the Full Method
+
+1. Should author subscriptions be available globally from launch, or limited to countries supported by your Stripe account and author payout onboarding?
+
+   Suggested MVP assumption: launch only in Stripe-supported countries where Connect onboarding and payouts are available, and hide monetization setup elsewhere.
+
+2. Do chapters need rich formatting beyond plain paragraphs, headings, italics, bold, images, and horizontal dividers?
+
+   Suggested MVP assumption: support a restricted rich-text editor and store sanitized HTML plus a plain-text search column.
