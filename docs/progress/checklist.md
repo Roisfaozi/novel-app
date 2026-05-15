@@ -34,11 +34,11 @@
 | P2-008 | Auth | Role guards | done | agent | Author and admin routes now enforce server-side role checks | 2026-05-16 |
 | P2-009 | Auth | User status checks | done | agent | Disabled profiles are blocked by dashboard and API auth guard | 2026-05-16 |
 | P3-001 | Media | MediaStorageService interface | done | agent | Interface defined in packages/media | 2026-05-16 |
-| P3-002 | Media | CloudinaryMediaStorageService | not_started | — | — | — |
-| P3-003 | Media | S3Compatible placeholder | not_started | — | — | — |
-| P3-004 | Media | Upload validation | not_started | — | — | — |
-| P3-005 | Media | Upload endpoints | not_started | — | — | — |
-| P3-006 | Media | Store media metadata | not_started | — | — | — |
+| P3-002 | Media | CloudinaryMediaStorageService | needs_review | agent | Cloudinary adapter is implemented but needs real credential test | 2026-05-16 |
+| P3-003 | Media | S3Compatible placeholder | needs_review | agent | Placeholder adapter exists and intentionally throws not implemented | 2026-05-16 |
+| P3-004 | Media | Upload validation | needs_review | agent | MIME, size, and dimension validation now runs before provider upload | 2026-05-16 |
+| P3-005 | Media | Upload endpoints | needs_review | agent | Author avatar and story cover endpoints are wired behind auth guards | 2026-05-16 |
+| P3-006 | Media | Store media metadata | needs_review | agent | Uploaded assets persist to media_assets and link to profile or story | 2026-05-16 |
 | P4-001 | Story/Chapter | Author profile CRUD | not_started | — | — | — |
 | P4-002 | Story/Chapter | Story CRUD | not_started | — | — | — |
 | P4-003 | Story/Chapter | Chapter CRUD | not_started | — | — | — |

@@ -13,3 +13,7 @@
 | 2026-05-16 | Remove generated JS and DTS artifacts from `packages/*/src` | Stale emitted files caused Next to resolve outdated code instead of live TypeScript sources |
 | 2026-05-16 | Use extensionless internal imports in shared source packages | Source-first imports work for Next bundling and avoid dependence on emitted sibling `.js` files |
 | 2026-05-16 | Narrow app tsconfig include globs to required shared sources | Prevents worker and API builds from compiling unrelated UI files and JSX |
+| 2026-05-16 | Run root typecheck through `turbo typecheck` | Per-app `@` aliases in web and api conflict under one root `tsc --noEmit` pass |
+| 2026-05-16 | Validate avatars up to 5MB and story covers up to 10MB | Keeps upload limits practical for MVP while enforcing server-side rejection before provider upload |
+| 2026-05-16 | Expose media upload routes under author-only API endpoints | Keeps upload authorization server-side and avoids app-to-app imports |
+| 2026-05-16 | Cap multipart transport uploads at 10MB in the API layer | Rejects oversized files earlier while still allowing the largest supported story cover uploads |

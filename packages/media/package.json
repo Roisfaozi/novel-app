@@ -8,6 +8,11 @@
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
+  "dependencies": {
+    "@app/config": "workspace:*",
+    "cloudinary": "^2.8.0",
+    "image-size": "^2.0.2"
+  },
   "devDependencies": {
     "@app/typescript-config": "workspace:*",
     "typescript": "^5.8.3"

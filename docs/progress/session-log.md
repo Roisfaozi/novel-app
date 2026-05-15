@@ -107,3 +107,38 @@
 - ✅ Admin-only routes reject non-admin users via `/auth/admin-only`
 - ✅ Disabled profiles are rejected server-side by auth guards and dashboard checks
 - ⚠️ Validation was run on Node `20.11.1`; target runtime remains Node 24 LTS
+
+## Session 4 — 2026-05-16
+
+**Agent:** AI coding agent
+**Phase:** 3 — Media
+
+### Completed
+
+- Implemented `CloudinaryMediaStorageService`, `S3CompatibleMediaStorageService`, and upload validation in `packages/media`
+- Added author-only API endpoints for avatar and story cover uploads in `apps/api/src/media`
+- Persisted uploaded media metadata to `media_assets` and linked uploads to `user_profiles` or `stories`
+- Added a 10MB multipart transport cap and preserved Nest runtime DI metadata for the media controller
+- Updated root typecheck to run through Turborepo so app-local alias imports validate cleanly
+
+### Validation Results
+
+- `pnpm install`: ✅ pass
+- `pnpm lint`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+- `pnpm build`: ✅ pass
+- `pnpm test`: ⚪ no test tasks defined yet
+
+### Key Decisions
+
+- Use shared package validation for MIME type, file size, and dimensions before provider upload
+- Keep author avatar and story cover uploads behind author-only Nest routes with server-side ownership checks
+- Defer final Phase 3 signoff until Cloudinary credentials are available for live upload verification
+
+### Acceptance Snapshot
+
+- ✅ Business logic talks to `MediaStorageService` instead of Cloudinary directly
+- ✅ Invalid MIME types, oversized files, and out-of-bounds dimensions are rejected in code
+- ✅ Uploaded assets are prepared to persist in `media_assets`
+- ⚠️ Live avatar and story cover uploads were not verified because Cloudinary credentials are missing
+- ⚠️ Validation was run on Node `20.11.1`; target runtime remains Node 24 LTS

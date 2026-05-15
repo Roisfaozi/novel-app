@@ -11,7 +11,8 @@
       "@app/contracts": ["../../packages/contracts/src"],
       "@app/config": ["../../packages/config/src"],
       "@app/logger": ["../../packages/logger/src"],
-      "@app/database": ["../../packages/database/src"]
+      "@app/database": ["../../packages/database/src"],
+      "@app/media": ["../../packages/media/src"]
     }
   },
   "include": [
@@ -19,6 +20,7 @@
     "../../packages/auth/src/**/*",
     "../../packages/config/src/**/*",
     "../../packages/contracts/src/**/*",
-    "../../packages/database/src/**/*"
+    "../../packages/database/src/**/*",
+    "../../packages/media/src/**/*"
   ]
 }
