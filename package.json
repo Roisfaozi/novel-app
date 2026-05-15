@@ -14,7 +14,7 @@
     "format:check": "biome format .",
     "check": "biome check .",
     "check:fix": "biome check --write .",
-    "typecheck": "turbo typecheck",
+    "typecheck": "tsc --noEmit",
     "test": "turbo test",
     "db:migrate": "turbo db:migrate --filter=@app/database",
     "db:seed": "turbo db:seed --filter=@app/database",

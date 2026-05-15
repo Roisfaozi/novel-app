@@ -3,7 +3,7 @@
     "target": "ES2024",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "lib": ["ES2024"],
+    "lib": ["ES2024", "dom", "dom.iterable"],
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
@@ -14,7 +14,22 @@
     "declarationMap": true,
     "sourceMap": true,
     "noUncheckedIndexedAccess": true,
-    "noEmit": true
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "baseUrl": ".",
+    "paths": {
+      "@app/typescript-config/*": ["packages/typescript-config/*"],
+      "@app/config": ["packages/config/src"],
+      "@app/contracts": ["packages/contracts/src"],
+      "@app/logger": ["packages/logger/src"],
+      "@app/database": ["packages/database/src"],
+      "@app/auth": ["packages/auth/src"],
+      "@app/media": ["packages/media/src"],
+      "@app/emails": ["packages/emails/src"],
+      "@app/ui": ["packages/ui/src"]
+    }
   },
   "exclude": ["node_modules", "dist", ".next", "coverage"]
 }
