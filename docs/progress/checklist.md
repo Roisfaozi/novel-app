@@ -18,12 +18,12 @@
 | P0-014 | Foundation | Validate pnpm install | done | agent | pnpm install works, builds pending | 2026-05-16 |
 | P0-015 | Foundation | Validate pnpm build | done | agent | 3/3 tasks build successfully | 2026-05-16 |
 | P0-016 | Foundation | Add Biome/Husky/Commitlint | done | agent | biome.json, .husky hooks, commitlint configured | 2026-05-16 |
-| P1-001 | Database | Implement full Prisma schema | not_started | — | — | — |
-| P1-002 | Database | Add Better Auth tables | not_started | — | — | — |
-| P1-003 | Database | Add all domain tables | not_started | — | — | — |
-| P1-004 | Database | Add indexes and constraints | not_started | — | — | — |
-| P1-005 | Database | Add seed script | not_started | — | — | — |
-| P1-006 | Database | Add database exports | not_started | — | — | — |
+| P1-001 | Database | Implement full Prisma schema | done | agent | All tables (auth + domain) implemented | 2026-05-16 |
+| P1-002 | Database | Add Better Auth tables | done | agent | user, session, account, verification created | 2026-05-16 |
+| P1-003 | Database | Add all domain tables | done | agent | Stories, chapters, profiles, etc created | 2026-05-16 |
+| P1-004 | Database | Add indexes and constraints | done | agent | Slugs, unique constraints, and indexes added | 2026-05-16 |
+| P1-005 | Database | Add seed script | done | agent | 17 default genres seeded successfully | 2026-05-16 |
+| P1-006 | Database | Add database exports | done | agent | Prisma client and types exported from index.ts | 2026-05-16 |
 | P2-001 | Auth | Configure Better Auth | not_started | — | — | — |
 | P2-002 | Auth | Mount auth routes in web | not_started | — | — | — |
 | P2-003 | Auth | Email/password registration | not_started | — | — | — |

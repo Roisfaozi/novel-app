@@ -44,3 +44,29 @@
 - ✅ pnpm build works (3/3 tasks)
 - ✅ Docker compose starts PostgreSQL and Redis
 - ✅ No secrets committed
+## Session 2 — 2026-05-16
+
+**Agent:** AI coding agent
+**Phase:** 1 — Database Implementation
+
+### Completed
+
+- Implemented comprehensive Prisma schema with Better Auth (user, session, account, verification) and domain models (stories, chapters, etc.)
+- Added PostgreSQL specific types (Timestamptz, JsonB, Inet, Uuid) and performance indexes
+- Created idempotent seed script in `packages/database/src/seed.ts` for 17 default genres
+- Ran database migration `init_full_schema` successfully on local Docker instance
+- Verified seeding: 17 genres created in `webnovel` database
+- Updated package exports in `packages/database/src/index.ts`
+
+### Validation Results
+
+- `prisma validate`: ✅ pass
+- `prisma migrate dev`: ✅ pass (Applied 20260515182758_init_full_schema)
+- `prisma db seed`: ✅ pass (17 genres seeded)
+- `pnpm typecheck`: ✅ pass
+
+### Key Decisions
+
+- Use `uuid()` for all primary keys in domain tables (stories, chapters) for scalability
+- Use Better Auth's standard `id` (String) for core auth tables to maintain compatibility
+- Implemented `upsert` in seed script to ensure it can be run multiple times without failure

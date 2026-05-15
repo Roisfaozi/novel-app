@@ -1,3 +1,8 @@
+// ─── Prisma Schema — NovelHive MVP ─────────────────────────────────
+// Based on ARCHITECT.md Database Schema specification.
+// Better Auth owns: user, session, account, verification
+// Application owns: all other domain tables
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -7,18 +12,558 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ─── Placeholder schema ────────────────────────────────────────────
-// Full schema will be implemented in Phase 1 (Database).
-// This minimal model ensures Prisma generates a valid client.
+// ═══════════════════════════════════════════════════════════════════
+// Better Auth Core Tables
+// These tables are owned by Better Auth. Do NOT duplicate
+// password hashes or OAuth credentials in application tables.
+// ═══════════════════════════════════════════════════════════════════
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false) @map("email_verified")
+  image         String?
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+
+  sessions Session[]
+  accounts Account[]
+
+  // Application relations
+  profile UserProfile?
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime @map("expires_at") @db.Timestamptz()
+  token     String   @unique
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz()
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz()
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt             DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("account")
+}
+
+model Verification {
+  id         String    @id
+  identifier String
+  value      String
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz()
+  createdAt  DateTime? @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt  DateTime? @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+
+  @@map("verification")
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Application Domain Tables
+// ═══════════════════════════════════════════════════════════════════
+
+// ─── User Profiles ─────────────────────────────────────────────────
+// Roles: reader, author, moderator, admin
+// Status: active, disabled, deleted
 
 model UserProfile {
-  userId      String   @id @map("user_id")
-  displayName String   @map("display_name") @db.VarChar(80)
-  username    String   @unique @db.VarChar(40)
-  role        String   @default("reader") @db.VarChar(20)
-  status      String   @default("active") @db.VarChar(20)
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz()
-  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+  userId               String   @id @map("user_id")
+  displayName          String   @map("display_name") @db.VarChar(80)
+  username             String   @unique @db.VarChar(40)
+  bio                  String?
+  avatarMediaId        String?  @map("avatar_media_id") @db.Uuid
+  role                 String   @default("reader") @db.VarChar(20)
+  status               String   @default("active") @db.VarChar(20)
+  countryCode          String?  @map("country_code") @db.Char(2)
+  languageCode         String   @default("en") @map("language_code") @db.VarChar(10)
+  matureContentEnabled Boolean  @default(false) @map("mature_content_enabled")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt            DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
 
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  avatarMedia    MediaAsset?     @relation(fields: [avatarMediaId], references: [id])
+  authorProfile  AuthorProfile?
+  libraryItems   LibraryItem[]
+  readingProgress ReadingProgress[]
+  storyFollows   StoryFollow[]
+  authorFollows  AuthorFollow[]
+  contentReports ContentReport[]
+  moderationActions ModerationAction[]
+  auditLogs      AuditLog[]
+  authorSubscriptions AuthorSubscription[]
+  subscriberGrants    AuthorSubscriberGrant[] @relation("GrantRecipient")
+  grantsCreated       AuthorSubscriberGrant[] @relation("GrantCreator")
+  createdMedia        MediaAsset[]            @relation("MediaCreator")
+
+  @@index([username])
+  @@index([role])
   @@map("user_profiles")
+}
+
+// ─── Author Profiles ───────────────────────────────────────────────
+// Monetization status: disabled, coming_soon, eligible,
+//   onboarding_required, active, paused, rejected
+
+model AuthorProfile {
+  id                   String   @id @default(uuid()) @db.Uuid
+  userId               String   @unique @map("user_id")
+  penName              String   @map("pen_name") @db.VarChar(80)
+  slug                 String   @unique @db.VarChar(100)
+  bio                  String?
+  websiteUrl           String?  @map("website_url")
+  monetizationStatus   String   @default("disabled") @map("monetization_status") @db.VarChar(30)
+  stripeAccountId      String?  @map("stripe_account_id")
+  stripeChargesEnabled Boolean  @default(false) @map("stripe_charges_enabled")
+  stripePayoutsEnabled Boolean  @default(false) @map("stripe_payouts_enabled")
+  countryCode          String?  @map("country_code") @db.Char(2)
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt            DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+
+  userProfile      UserProfile          @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  stories          Story[]
+  authorFollows    AuthorFollow[]
+  authorPassPlans  AuthorPassPlan[]
+  subscriptions    AuthorSubscription[]
+  subscriberGrants AuthorSubscriberGrant[]
+
+  @@index([slug])
+  @@index([userId])
+  @@map("author_profiles")
+}
+
+// ─── Media Assets ──────────────────────────────────────────────────
+
+model MediaAsset {
+  id              String   @id @default(uuid()) @db.Uuid
+  provider        String   @db.VarChar(30)
+  publicId        String   @map("public_id")
+  objectKey       String?  @map("object_key")
+  bucket          String?
+  resourceType    String   @default("image") @map("resource_type") @db.VarChar(30)
+  format          String?  @db.VarChar(20)
+  width           Int?
+  height          Int?
+  bytes           BigInt?
+  url             String?
+  secureUrl       String?  @map("secure_url")
+  createdByUserId String?  @map("created_by_user_id")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  createdBy    UserProfile?  @relation("MediaCreator", fields: [createdByUserId], references: [userId])
+  userProfiles UserProfile[]
+  storyCover   Story[]
+
+  @@index([provider, publicId])
+  @@map("media_assets")
+}
+
+// ─── Genres & Tags ─────────────────────────────────────────────────
+
+model Genre {
+  id            String   @id @default(uuid()) @db.Uuid
+  name          String   @unique @db.VarChar(80)
+  slug          String   @unique @db.VarChar(100)
+  description   String?
+  parentGenreId String?  @map("parent_genre_id") @db.Uuid
+  sortOrder     Int      @default(0) @map("sort_order")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  parentGenre Genre?       @relation("GenreHierarchy", fields: [parentGenreId], references: [id])
+  childGenres Genre[]      @relation("GenreHierarchy")
+  storyGenres StoryGenre[]
+  stories     Story[]      @relation("PrimaryGenre")
+
+  @@map("genres")
+}
+
+model Tag {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique @db.VarChar(80)
+  slug      String   @unique @db.VarChar(100)
+  usageCount Int     @default(0) @map("usage_count")
+  isBlocked Boolean  @default(false) @map("is_blocked")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  storyTags StoryTag[]
+
+  @@map("tags")
+}
+
+// ─── Stories ───────────────────────────────────────────────────────
+// Story status: draft, ongoing, completed, hiatus, cancelled
+// Publication status: draft, published, hidden, blocked, deleted
+// Maturity: general, teen, mature
+
+model Story {
+  id                        String    @id @default(uuid()) @db.Uuid
+  authorId                  String    @map("author_id") @db.Uuid
+  title                     String    @db.VarChar(180)
+  slug                      String    @db.VarChar(220)
+  subtitle                  String?   @db.VarChar(220)
+  description               String
+  coverMediaId              String?   @map("cover_media_id") @db.Uuid
+  languageCode              String    @default("en") @map("language_code") @db.VarChar(10)
+  maturityRating            String    @default("general") @map("maturity_rating") @db.VarChar(20)
+  storyStatus               String    @default("draft") @map("story_status") @db.VarChar(30)
+  publicationStatus         String    @default("draft") @map("publication_status") @db.VarChar(30)
+  copyrightNotice           String?   @map("copyright_notice")
+  primaryGenreId            String?   @map("primary_genre_id") @db.Uuid
+  totalChapters             Int       @default(0) @map("total_chapters")
+  publicChapters            Int       @default(0) @map("public_chapters")
+  totalWords                Int       @default(0) @map("total_words")
+  lastChapterPublicAt       DateTime? @map("last_chapter_public_at") @db.Timestamptz()
+  lastChapterAnyVisibleAt   DateTime? @map("last_chapter_any_visible_at") @db.Timestamptz()
+  createdAt                 DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt                 DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+  deletedAt                 DateTime? @map("deleted_at") @db.Timestamptz()
+
+  author        AuthorProfile    @relation(fields: [authorId], references: [id])
+  coverMedia    MediaAsset?      @relation(fields: [coverMediaId], references: [id])
+  primaryGenre  Genre?           @relation("PrimaryGenre", fields: [primaryGenreId], references: [id])
+  chapters      Chapter[]
+  storyGenres   StoryGenre[]
+  storyTags     StoryTag[]
+  libraryItems  LibraryItem[]
+  storyFollows  StoryFollow[]
+  readingProgress ReadingProgress[]
+  metricDaily   StoryMetricDaily[]
+  feedScore     StoryFeedScore?
+
+  @@unique([authorId, slug])
+  @@index([authorId])
+  @@index([publicationStatus])
+  @@index([primaryGenreId])
+  @@index([lastChapterPublicAt(sort: Desc)])
+  @@map("stories")
+}
+
+// ─── Story ↔ Genre / Tag join tables ───────────────────────────────
+
+model StoryGenre {
+  storyId   String  @map("story_id") @db.Uuid
+  genreId   String  @map("genre_id") @db.Uuid
+  isPrimary Boolean @default(false) @map("is_primary")
+
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  genre Genre @relation(fields: [genreId], references: [id])
+
+  @@id([storyId, genreId])
+  @@index([genreId])
+  @@map("story_genres")
+}
+
+model StoryTag {
+  storyId String @map("story_id") @db.Uuid
+  tagId   String @map("tag_id") @db.Uuid
+
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  tag   Tag   @relation(fields: [tagId], references: [id])
+
+  @@id([storyId, tagId])
+  @@index([tagId])
+  @@map("story_tags")
+}
+
+// ─── Chapters ──────────────────────────────────────────────────────
+// Status: draft, scheduled, early_access, public, archived, blocked
+// Access tier: public, author_pass
+
+model Chapter {
+  id                 String    @id @default(uuid()) @db.Uuid
+  storyId            String    @map("story_id") @db.Uuid
+  chapterNumber      Int       @map("chapter_number")
+  title              String    @db.VarChar(180)
+  slug               String    @db.VarChar(220)
+  summary            String?
+  status             String    @default("draft") @db.VarChar(30)
+  accessTier         String    @default("public") @map("access_tier") @db.VarChar(30)
+  editorJson         Json?     @map("editor_json") @db.JsonB
+  contentHtml        String?   @map("content_html")
+  contentText        String?   @map("content_text")
+  wordCount          Int       @default(0) @map("word_count")
+  readingTimeMinutes Int       @default(1) @map("reading_time_minutes")
+  earlyAccessAt      DateTime? @map("early_access_at") @db.Timestamptz()
+  publicAt           DateTime? @map("public_at") @db.Timestamptz()
+  publishedAt        DateTime? @map("published_at") @db.Timestamptz()
+  archivedAt         DateTime? @map("archived_at") @db.Timestamptz()
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+
+  story           Story             @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  readingProgress ReadingProgress[]
+  metricDaily     ChapterMetricDaily[]
+
+  @@unique([storyId, chapterNumber])
+  @@unique([storyId, slug])
+  @@index([storyId])
+  @@index([status])
+  @@index([publicAt])
+  @@index([earlyAccessAt])
+  @@map("chapters")
+}
+
+// ─── Reading Progress & Library ────────────────────────────────────
+// Library status: saved, reading, completed, dropped
+
+model LibraryItem {
+  userId    String   @map("user_id")
+  storyId   String   @map("story_id") @db.Uuid
+  status    String   @default("saved") @db.VarChar(30)
+  addedAt   DateTime @default(now()) @map("added_at") @db.Timestamptz()
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+
+  user  UserProfile @relation(fields: [userId], references: [userId])
+  story Story       @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@id([userId, storyId])
+  @@map("library_items")
+}
+
+model ReadingProgress {
+  userId          String   @map("user_id")
+  chapterId       String   @map("chapter_id") @db.Uuid
+  storyId         String   @map("story_id") @db.Uuid
+  progressPercent Decimal  @default(0) @map("progress_percent") @db.Decimal(5, 2)
+  lastPosition    Json?    @map("last_position") @db.JsonB
+  completed       Boolean  @default(false)
+  lastReadAt      DateTime @default(now()) @map("last_read_at") @db.Timestamptz()
+
+  user    UserProfile @relation(fields: [userId], references: [userId])
+  chapter Chapter     @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  story   Story       @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@id([userId, chapterId])
+  @@index([userId, storyId])
+  @@index([userId, lastReadAt(sort: Desc)])
+  @@map("reading_progress")
+}
+
+// ─── Follows ───────────────────────────────────────────────────────
+
+model StoryFollow {
+  userId    String   @map("user_id")
+  storyId   String   @map("story_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  user  UserProfile @relation(fields: [userId], references: [userId])
+  story Story       @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@id([userId, storyId])
+  @@map("story_follows")
+}
+
+model AuthorFollow {
+  userId    String   @map("user_id")
+  authorId  String   @map("author_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  user   UserProfile   @relation(fields: [userId], references: [userId])
+  author AuthorProfile @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@id([userId, authorId])
+  @@map("author_follows")
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Monetization — Stripe-ready but disabled
+// ═══════════════════════════════════════════════════════════════════
+
+// Subscription statuses: inactive, trialing, active, past_due,
+//   canceled, unpaid, paused
+
+model AuthorPassPlan {
+  id               String   @id @default(uuid()) @db.Uuid
+  authorId         String   @map("author_id") @db.Uuid
+  name             String   @default("Author Pass") @db.VarChar(80)
+  description      String?
+  monthlyPriceCents Int     @map("monthly_price_cents")
+  currency         String   @default("USD") @db.Char(3)
+  status           String   @default("disabled") @db.VarChar(30)
+  stripeProductId  String?  @map("stripe_product_id")
+  stripePriceId    String?  @map("stripe_price_id")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+
+  author        AuthorProfile        @relation(fields: [authorId], references: [id])
+  subscriptions AuthorSubscription[]
+
+  @@map("author_pass_plans")
+}
+
+model AuthorSubscription {
+  id                   String    @id @default(uuid()) @db.Uuid
+  readerUserId         String    @map("reader_user_id")
+  authorId             String    @map("author_id") @db.Uuid
+  planId               String?   @map("plan_id") @db.Uuid
+  status               String    @default("inactive") @db.VarChar(30)
+  provider             String    @default("stripe") @db.VarChar(30)
+  stripeCustomerId     String?   @map("stripe_customer_id")
+  stripeSubscriptionId String?   @unique @map("stripe_subscription_id")
+  currentPeriodStart   DateTime? @map("current_period_start") @db.Timestamptz()
+  currentPeriodEnd     DateTime? @map("current_period_end") @db.Timestamptz()
+  cancelAtPeriodEnd    Boolean   @default(false) @map("cancel_at_period_end")
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt            DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+
+  reader UserProfile    @relation(fields: [readerUserId], references: [userId])
+  author AuthorProfile  @relation(fields: [authorId], references: [id])
+  plan   AuthorPassPlan? @relation(fields: [planId], references: [id])
+
+  @@unique([readerUserId, authorId])
+  @@map("author_subscriptions")
+}
+
+model AuthorSubscriberGrant {
+  id              String    @id @default(uuid()) @db.Uuid
+  readerUserId    String    @map("reader_user_id")
+  authorId        String    @map("author_id") @db.Uuid
+  reason          String    @default("admin_test") @db.VarChar(40)
+  active          Boolean   @default(true)
+  expiresAt       DateTime? @map("expires_at") @db.Timestamptz()
+  createdByUserId String?   @map("created_by_user_id")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+
+  reader    UserProfile    @relation("GrantRecipient", fields: [readerUserId], references: [userId])
+  author    AuthorProfile  @relation(fields: [authorId], references: [id])
+  createdBy UserProfile?   @relation("GrantCreator", fields: [createdByUserId], references: [userId])
+
+  @@map("author_subscriber_grants")
+}
+
+model StripeEvent {
+  id              String    @id @default(uuid()) @db.Uuid
+  stripeEventId   String    @unique @map("stripe_event_id")
+  eventType       String    @map("event_type")
+  payload         Json      @db.JsonB
+  processedAt     DateTime? @map("processed_at") @db.Timestamptz()
+  processingError String?   @map("processing_error")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+
+  @@map("stripe_events")
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Metrics & Feed Scores
+// ═══════════════════════════════════════════════════════════════════
+
+model StoryMetricDaily {
+  storyId              String @map("story_id") @db.Uuid
+  metricDate           DateTime @map("metric_date") @db.Date
+  views                Int    @default(0)
+  uniqueReaders        Int    @default(0) @map("unique_readers")
+  libraryAdds          Int    @default(0) @map("library_adds")
+  follows              Int    @default(0)
+  chapterCompletions   Int    @default(0) @map("chapter_completions")
+  authorPassConversions Int   @default(0) @map("author_pass_conversions")
+
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, metricDate])
+  @@map("story_metric_daily")
+}
+
+model ChapterMetricDaily {
+  chapterId          String   @map("chapter_id") @db.Uuid
+  metricDate         DateTime @map("metric_date") @db.Date
+  views              Int      @default(0)
+  uniqueReaders      Int      @default(0) @map("unique_readers")
+  completions        Int      @default(0)
+  avgProgressPercent Decimal  @default(0) @map("avg_progress_percent") @db.Decimal(5, 2)
+
+  chapter Chapter @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+
+  @@id([chapterId, metricDate])
+  @@map("chapter_metric_daily")
+}
+
+model StoryFeedScore {
+  storyId                    String   @id @map("story_id") @db.Uuid
+  recencyScore               Decimal  @default(0) @map("recency_score") @db.Decimal(8, 4)
+  engagementScore            Decimal  @default(0) @map("engagement_score") @db.Decimal(8, 4)
+  completionScore            Decimal  @default(0) @map("completion_score") @db.Decimal(8, 4)
+  subscriberConversionScore  Decimal  @default(0) @map("subscriber_conversion_score") @db.Decimal(8, 4)
+  authorConsistencyScore     Decimal  @default(0) @map("author_consistency_score") @db.Decimal(8, 4)
+  genreMatchBaseScore        Decimal  @default(0) @map("genre_match_base_score") @db.Decimal(8, 4)
+  finalScore                 Decimal  @default(0) @map("final_score") @db.Decimal(8, 4)
+  calculatedAt               DateTime @default(now()) @map("calculated_at") @db.Timestamptz()
+
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@index([finalScore(sort: Desc)])
+  @@map("story_feed_scores")
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Moderation & Audit
+// ═══════════════════════════════════════════════════════════════════
+
+model ContentReport {
+  id             String    @id @default(uuid()) @db.Uuid
+  reporterUserId String?   @map("reporter_user_id")
+  targetType     String    @map("target_type") @db.VarChar(40)
+  targetId       String    @map("target_id") @db.Uuid
+  reason         String    @db.VarChar(80)
+  description    String?
+  status         String    @default("open") @db.VarChar(30)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  resolvedAt     DateTime? @map("resolved_at") @db.Timestamptz()
+
+  reporter UserProfile? @relation(fields: [reporterUserId], references: [userId])
+
+  @@map("content_reports")
+}
+
+model ModerationAction {
+  id              String   @id @default(uuid()) @db.Uuid
+  moderatorUserId String   @map("moderator_user_id")
+  targetType      String   @map("target_type") @db.VarChar(40)
+  targetId        String   @map("target_id") @db.Uuid
+  action          String   @db.VarChar(80)
+  reason          String?
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  moderator UserProfile @relation(fields: [moderatorUserId], references: [userId])
+
+  @@map("moderation_actions")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorUserId String?  @map("actor_user_id")
+  action      String   @db.VarChar(100)
+  entityType  String?  @map("entity_type") @db.VarChar(60)
+  entityId    String?  @map("entity_id")
+  metadata    Json?    @db.JsonB
+  ipAddress   String?  @map("ip_address") @db.Inet
+  userAgent   String?  @map("user_agent")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  actor UserProfile? @relation(fields: [actorUserId], references: [userId])
+
+  @@map("audit_logs")
 }
