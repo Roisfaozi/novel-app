@@ -309,6 +309,7 @@ Avatar photos use `{rounded.full}` (perfect circles) at 36px or 40px. Product UI
 | Component | File | Status |
 |---|---|---|
 | Author dashboard shell | `src/components/dashboard-shell.tsx` | ✅ done |
+| Admin console shell | `src/components/admin-shell.tsx` | ✅ done |
 | Restricted chapter editor | `src/components/chapter-editor.tsx` | ✅ done |
 | Reader progress tracker | `src/components/reading-progress-tracker.tsx` | ✅ done |
 | Reader save/follow toggles | `src/components/reader-library-toggle.tsx`, `src/components/reader-follow-toggle.tsx` | ✅ done |
@@ -326,3 +327,4 @@ Design tokens di atas dipetakan ke CSS custom properties di `apps/web/app/global
 | 2026-05-16 | Public content data | Phase 5 pages memakai editorial mock data server-side | Backend Phase 4 sudah ada, tetapi runtime walkthrough masih terblokir local PostgreSQL dan Cloudinary verification. |
 | 2026-05-16 | Author dashboard data | Dashboard overview, analytics, dan fallback reads masih memakai fixture data | Onboarding, story, dan chapter forms sudah terhubung ke author APIs, tetapi runtime lokal belum cukup stabil untuk menghapus semua fallback data. |
 | 2026-05-17 | Monetization dashboard actions | Dashboard monetization sekarang membaca config dan author plan live, tetapi tombol checkout tetap tidak ada | Arsitektur monetization sudah siap, namun launch masih mewajibkan `STRIPE_ENABLED=false` tanpa checkout nyata. |
+| 2026-05-17 | Admin console look and feel | Admin pages memakai shell utilitarian yang mengikuti token NovelHive, bukan meniru marketing bands Cal.com | Console moderation perlu density dan scan speed lebih tinggi daripada surface marketing publik. |

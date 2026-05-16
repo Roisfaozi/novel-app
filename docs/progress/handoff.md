@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Phase 10 monetization-ready backend support is now in place: author pass plans, admin test grants, Stripe webhook storage, and disabled checkout stubs are implemented. Remaining work is runtime verification against PostgreSQL plus Phase 11 admin/moderation and the last Phase 6 analytics fixtures.
+Phase 11 admin and moderation flows are now implemented in both `apps/api` and `apps/web`: admin dashboard, user management, story/chapter moderation, report queue, taxonomy management, audit viewer, and server-side admin route guards are in place. Remaining work is runtime verification against PostgreSQL plus the last Phase 6 analytics fixtures.
 
 ## Completed since last handoff
 
@@ -37,16 +37,19 @@ Phase 10 monetization-ready backend support is now in place: author pass plans, 
 - Added monetization APIs in `apps/api` for author pass plans, admin subscriber grants, Stripe webhooks, and disabled checkout/customer portal stubs
 - Added Stripe signature verification with Nest raw-body support so incoming webhook payloads can be verified before storage
 - Connected the dashboard monetization page to live author-plan and support-config reads while keeping checkout disabled in the UI
+- Added a dedicated `apps/api/src/admin` backend surface for admin summary, users, moderation, reports, taxonomy, and audit-log reads
+- Added server-rendered `/admin` pages in `apps/web` with guarded overview, users, moderation, reports, taxonomy, and audit screens
+- Added inline admin action forms in the web console for user status, story publication, chapter visibility, report resolution, genre edits, and tag blocking
 
 ## In progress
 
-- Phase 7, Phase 9, and Phase 10 acceptance verification once local PostgreSQL is available
+- Phase 7, Phase 9, Phase 10, and Phase 11 acceptance verification once local PostgreSQL is available
 - Replacement of the remaining dashboard overview and analytics fixtures with live data
 
 ## Blocked
 
 - Cloudinary credentials are not present, so real upload flows could not be exercised end to end
-- Docker services could not be started from this environment, so the local PostgreSQL instance required for the Phase 4, Phase 7, Phase 9, and Phase 10 walkthroughs is unavailable
+- Docker services could not be started from this environment, so the local PostgreSQL instance required for the Phase 4, Phase 7, Phase 9, Phase 10, and Phase 11 walkthroughs is unavailable
 
 ## Environment notes
 
@@ -58,9 +61,9 @@ Phase 10 monetization-ready backend support is now in place: author pass plans, 
 
 1. Start Docker services and rerun `pnpm db:migrate` plus `pnpm db:seed`
 2. Exercise author profile, story, chapter, library, follow, continue-reading, worker promotion, and monetization grant flows against the seeded database
-3. Replace Phase 6 dashboard overview and analytics fixtures with live metrics or safe empty states
-4. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover`
-5. Continue into Phase 11 admin and moderation flows after runtime verification
+3. Exercise admin dashboard, user disable, story hide, chapter block, report resolve, genre update, and tag block flows against the seeded database
+4. Replace Phase 6 dashboard overview and analytics fixtures with live metrics or safe empty states
+5. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover`
 
 ## Validation run
 
@@ -80,8 +83,11 @@ Phase 10 monetization-ready backend support is now in place: author pass plans, 
 - Phase 9 worker build: ✅ scheduled release and feed refresh loop compiles inside `apps/worker`
 - Phase 10 monetization APIs: ✅ author plan, grant, webhook, and disabled checkout routes compile
 - Phase 10 monetization dashboard: ✅ dashboard monetization route compiles against live author plan/config helpers
+- Phase 11 admin APIs: ✅ admin summary, users, moderation, reports, taxonomy, and audit endpoints compile
+- Phase 11 admin pages: ✅ `/admin`, `/admin/users`, `/admin/moderation`, `/admin/reports`, `/admin/taxonomy`, and `/admin/audit` compile
 - Phase 4 API acceptance walkthrough: ⚪ not exercised end to end yet
 - Phase 3 live upload verification: ⚪ blocked by missing Cloudinary credentials
 - Phase 9 worker runtime walkthrough: ⚪ blocked until local PostgreSQL is available
 - Phase 10 webhook and grant walkthrough: ⚪ blocked until local PostgreSQL is available
+- Phase 11 admin runtime walkthrough: ⚪ blocked until local PostgreSQL is available
 - Node-version note: the local terminal now reports `v24.14.0`, while the agent tool shell may still emit a stale `v20.11.1` engine warning for `pnpm`

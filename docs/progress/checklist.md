@@ -73,11 +73,13 @@
 | P10-002 | Monetization     | Stripe webhook endpoint          | needs_review | agent | Stripe webhooks now verify signatures and store deduplicated events                   | 2026-05-17   |
 | P10-003 | Monetization     | Admin test grants                | needs_review | agent | Admins can list, create, and revoke author subscriber test grants                     | 2026-05-17   |
 | P10-004 | Monetization     | Disabled checkout stubs          | needs_review | agent | Checkout and customer portal endpoints now return safe disabled responses             | 2026-05-17   |
-| P11-001 | Admin            | Admin dashboard                  | not_started  | —     | —                                                                                     | —            |
-| P11-002 | Admin            | User management                  | not_started  | —     | —                                                                                     | —            |
-| P11-003 | Admin            | Content moderation               | not_started  | —     | —                                                                                     | —            |
-| P11-004 | Admin            | Report queue                     | not_started  | —     | —                                                                                     | —            |
-| P11-005 | Admin            | Genre/tag management             | not_started  | —     | —                                                                                     | —            |
+| P11-001 | Admin            | Admin dashboard                  | needs_review | agent | Admin overview page and summary API now surface reports, counts, and moderation activity | 2026-05-17   |
+| P11-002 | Admin            | User management                  | needs_review | agent | Admins can list users and update account status through guarded API and web forms     | 2026-05-17   |
+| P11-003 | Admin            | Content moderation               | needs_review | agent | Admins can moderate story publication states and chapter visibility states            | 2026-05-17   |
+| P11-004 | Admin            | Report queue                     | needs_review | agent | Admin report queue now lists reports and resolves them with persisted outcomes        | 2026-05-17   |
+| P11-005 | Admin            | Genre/tag management             | needs_review | agent | Admin taxonomy page now creates or updates genres and blocks or unblocks tags         | 2026-05-17   |
+| P11-006 | Admin            | Audit log viewer                 | needs_review | agent | Admin audit page now reads recent audit entries from guarded backend endpoints         | 2026-05-17   |
+| P11-007 | Admin            | Admin route guards               | needs_review | agent | Admin API routes and `/admin` pages now reject non-admin access server-side           | 2026-05-17   |
 | P12-001 | QA/Launch        | Rate limiting                    | not_started  | —     | —                                                                                     | —            |
 | P12-002 | QA/Launch        | DTO validation                   | not_started  | —     | —                                                                                     | —            |
 | P12-003 | QA/Launch        | HTML sanitization                | not_started  | —     | —                                                                                     | —            |

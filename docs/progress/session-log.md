@@ -484,3 +484,35 @@
 - ✅ Stripe events are verified, stored, and deduplicated by `stripe_event_id`
 - ✅ Admins can create and revoke test grants that feed the existing early-access access checks
 - ⚠️ Runtime webhook, grant, and author-plan walkthroughs still depend on local PostgreSQL availability
+
+## Session 16 — 2026-05-17
+
+**Agent:** AI coding agent
+**Phase:** 11 — Admin and Moderation
+
+### Completed
+
+- Added a dedicated `apps/api/src/admin` backend surface for admin dashboard, user management, moderation, reports, taxonomy, and audit-log reads
+- Added guarded admin endpoints to disable users, moderate story publication states, moderate chapter visibility states, resolve reports, create or update genres, and block or unblock tags
+- Added server-rendered `/admin` pages for overview, users, moderation, reports, taxonomy, and audit in `apps/web`
+- Added inline admin console mutation forms and surfaced an Admin entry point in the site header for admin accounts
+- Updated `DESIGN.md` and progress tracking docs to reflect the new admin console and Phase 11 status
+
+### Validation Results
+
+- `pnpm lint`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+- `pnpm build`: ✅ pass
+
+### Key Decisions
+
+- Keep Phase 11 in a dedicated admin API/controller surface so moderation concerns stay separate from author APIs
+- Gate `/admin` pages server-side in Next before any admin data fetches run, mirroring guarded Nest endpoints
+
+### Acceptance Snapshot
+
+- ✅ Admin can disable users through guarded API and web flows
+- ✅ Admin can block or hide stories and chapters through guarded API and web flows
+- ✅ Admin can manage genres and block or unblock tags
+- ✅ Non-admin users are redirected away from `/admin` pages and blocked from `/admin` APIs server-side
+- ⚠️ Runtime walkthrough still depends on local PostgreSQL availability

@@ -32,3 +32,4 @@
 | 2026-05-17 | Run the worker on startup and then on a non-overlapping 5-15 minute interval | Matches the scheduling requirement and keeps repeated cycles idempotent inside one worker process |
 | 2026-05-17 | Keep Phase 10 Stripe flows behind disabled stubs even after adding APIs | Satisfies the monetization-ready requirement without violating `STRIPE_ENABLED=false` at launch |
 | 2026-05-17 | Verify Stripe webhook signatures with a local HMAC helper plus Nest raw-body support | Avoids a new dependency while still validating signed webhook payloads before storing events |
+| 2026-05-17 | Implement Phase 11 as a dedicated `admin` API surface plus separate `/admin` web console | Keeps moderation concerns out of author routes and makes server-side role gating explicit for sensitive tools |
