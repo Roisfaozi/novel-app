@@ -66,6 +66,7 @@ pnpm dev
 This starts:
 - **Web** at http://localhost:3000
 - **API** at http://localhost:3001
+- **Worker** scheduled loop for chapter promotion and feed score refresh
 
 ## Project Structure
 

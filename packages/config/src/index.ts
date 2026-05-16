@@ -38,6 +38,9 @@ export const envSchema = z.object({
   // Redis
   REDIS_URL: z.string().optional(),
 
+  // Worker
+  WORKER_POLL_INTERVAL_MINUTES: z.coerce.number().int().min(5).max(15).default(10),
+
   // Logging
   LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error", "fatal"]).default("info"),
   LOG_FORMAT: z.enum(["json", "pretty"]).default("pretty"),
