@@ -36,3 +36,5 @@
 | 2026-05-17 | Use a shared in-memory fixed-window limiter for Phase 12 throttling | Covers auth, publishing, upload, and search hot spots without introducing Redis or another dependency before launch |
 | 2026-05-17 | Add a periodic sweep plus max-entry eviction to the in-memory limiter | Prevents stale entry buildup when traffic stops and bounds key-cardinality growth for the MVP process |
 | 2026-05-17 | Apply API hardening through explicit middleware plus a global exception filter | Keeps request IDs, security headers, structured errors, and CORS logic centralized in Nest bootstrap |
+| 2026-05-17 | Use Node 24's built-in test runner with `--experimental-strip-types` for Phase 12 unit coverage | Avoids introducing another test runtime while keeping TypeScript unit tests lightweight across the monorepo |
+| 2026-05-17 | Add root-context Dockerfiles for API and worker first | Keeps shared workspace packages available during container builds without introducing deploy-specific packaging yet |

@@ -531,10 +531,13 @@
 - Added a global Nest exception filter in `apps/api/src/common/api-exception.filter.ts` for consistent JSON errors and structured logs
 - Added a shared error-tracking hook in `packages/logger` and documented the new security env vars in `.env.example` and `README.md`
 - Added baseline browser security headers in `apps/web/next.config.ts`
+- Added Node 24 unit tests for rate limiting, chapter access rules, story sanitization/slug helpers, and worker scheduling/feed-score helpers
+- Added API and worker Dockerfiles plus a root `.dockerignore` and README container instructions
 
 ### Validation Results
 
 - `pnpm lint`: ✅ pass
+- `pnpm test`: ✅ pass
 - `pnpm typecheck`: ✅ pass
 - `pnpm build`: ✅ pass
 
@@ -542,6 +545,7 @@
 
 - Use an in-memory fixed-window limiter for launch-stage hardening so the repo stays runnable without Redis-dependent throttling
 - Bound in-memory limiter growth with time-based pruning and max-entry eviction so abandoned keys do not linger indefinitely
+- Use the Node 24 built-in test runner with `--experimental-strip-types` to add TypeScript unit coverage without another test framework
 - Keep API hardening centralized in Nest bootstrap and a global exception filter rather than scattering headers and logging in controllers
 
 ### Acceptance Snapshot
@@ -549,4 +553,6 @@
 - ✅ Auth, publishing, upload, and search hot paths now have server-side throttling
 - ✅ API responses now include request IDs and consistent error envelopes for unexpected failures
 - ✅ Next and Nest both send baseline security headers
-- ⚠️ Tests, Dockerfiles, and full runtime verification are still pending for overall Phase 12 signoff
+- ✅ First-pass unit coverage now exists for limiter, access, util, and worker rule paths
+- ✅ API and worker Dockerfiles are present for container-based launch prep
+- ⚠️ Integration/E2E coverage and full runtime verification are still pending for overall Phase 12 signoff

@@ -84,9 +84,9 @@
 | P12-002 | QA/Launch        | DTO validation                   | needs_review | agent | Mutation APIs already parse shared Zod schemas, but full endpoint audit is still pending | 2026-05-17   |
 | P12-003 | QA/Launch        | HTML sanitization                | needs_review | agent | Chapter HTML is sanitized server-side before persistence and public rendering         | 2026-05-17   |
 | P12-004 | QA/Launch        | Security headers                 | needs_review | agent | API and Next responses now send baseline security headers and stricter CORS handling  | 2026-05-17   |
-| P12-005 | QA/Launch        | Unit tests                       | not_started  | —     | —                                                                                     | —            |
+| P12-005 | QA/Launch        | Unit tests                       | needs_review | agent | Node 24 unit tests now cover rate limiting, chapter access, slug and HTML utils, and worker scheduling | 2026-05-17   |
 | P12-006 | QA/Launch        | Integration tests                | not_started  | —     | —                                                                                     | —            |
 | P12-007 | QA/Launch        | E2E tests                        | not_started  | —     | —                                                                                     | —            |
-| P12-008 | QA/Launch        | Dockerfiles                      | not_started  | —     | —                                                                                     | —            |
+| P12-008 | QA/Launch        | Dockerfiles                      | needs_review | agent | API and worker Dockerfiles plus `.dockerignore` are now present and documented        | 2026-05-17   |
 | P12-009 | QA/Launch        | Error handling and logs          | needs_review | agent | API exceptions now return consistent JSON with request IDs and structured logs        | 2026-05-17   |
 | P12-010 | QA/Launch        | Error tracking hooks             | needs_review | agent | Shared error-tracking hook now captures API exceptions with optional SENTRY_DSN context | 2026-05-17   |

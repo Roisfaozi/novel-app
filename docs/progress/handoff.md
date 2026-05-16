@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Phase 12 hardening is now underway: fixed-window rate limiting, stricter CORS/security headers, request IDs, structured API exception handling, and optional error-tracking hooks are implemented. Remaining work is runtime verification against PostgreSQL, tests, Dockerfiles, and the last Phase 6 analytics fixtures.
+Phase 12 hardening now includes rate limiting, stricter CORS/security headers, request IDs, structured API exception handling, optional error-tracking hooks, first-pass unit tests, and API/worker Dockerfiles. Remaining work is runtime verification against PostgreSQL, integration/E2E coverage, container build verification, and the last Phase 6 analytics fixtures.
 
 ## Completed since last handoff
 
@@ -45,10 +45,13 @@ Phase 12 hardening is now underway: fixed-window rate limiting, stricter CORS/se
 - Added Nest request-ID, security-header, and exception-filter hardening so API errors now return structured JSON with consistent logging
 - Added optional shared error-tracking hooks tied to `SENTRY_DSN` without enabling any third-party SDK by default
 - Added baseline browser security headers for Next responses and documented new security env vars in `.env.example` and `README.md`
+- Added Node 24 unit tests for limiter cleanup, chapter access rules, story sanitization/slug utilities, and worker release/feed score helpers
+- Added root-context Dockerfiles for the API and worker plus `.dockerignore` and README container usage notes
 
 ## In progress
 
 - Phase 7, Phase 9, Phase 10, Phase 11, and Phase 12 acceptance verification once local PostgreSQL is available
+- Integration and E2E coverage for the remaining core flows
 - Replacement of the remaining dashboard overview and analytics fixtures with live data
 
 ## Blocked
@@ -67,8 +70,8 @@ Phase 12 hardening is now underway: fixed-window rate limiting, stricter CORS/se
 1. Start Docker services and rerun `pnpm db:migrate` plus `pnpm db:seed`
 2. Exercise author profile, story, chapter, library, follow, continue-reading, worker promotion, and monetization grant flows against the seeded database
 3. Exercise admin dashboard, user disable, story hide, chapter block, report resolve, genre update, and tag block flows against the seeded database
-4. Add unit, integration, and E2E coverage for rate limiting, access control, scheduling, and admin moderation flows
-5. Add API and worker Dockerfiles plus deployment notes
+4. Add integration and E2E coverage for rate limiting, access control, scheduling, moderation, and reader flows
+5. Build the new API and worker Dockerfiles in a Docker-enabled shell and verify startup against `.env`
 6. Replace Phase 6 dashboard overview and analytics fixtures with live metrics or safe empty states
 7. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover`
 
@@ -80,7 +83,7 @@ Phase 12 hardening is now underway: fixed-window rate limiting, stricter CORS/se
 - `pnpm build`: ✅ pass
 - `pnpm db:migrate`: ⚪ repo env loading fixed, but PostgreSQL is not running locally
 - `pnpm db:seed`: ⚪ repo seed runner works, but PostgreSQL is not running locally
-- `pnpm test`: ⚪ no test tasks are defined yet
+- `pnpm test`: ✅ pass
 - Phase 5 public route build: ✅ homepage, author, story, chapter, genre, tag, search, and sitemap compile successfully
 - Phase 6 dashboard route build: ✅ dashboard overview, onboarding, stories, chapters, analytics, and monetization routes compile successfully
 - Phase 6 chapter editor build: ✅ create and edit chapter routes compile with the restricted TipTap editor
@@ -96,10 +99,12 @@ Phase 12 hardening is now underway: fixed-window rate limiting, stricter CORS/se
 - Phase 12 limiter cleanup: ✅ expired limiter entries are pruned on access and by a background sweep, with capped key growth
 - Phase 12 API hardening: ✅ Nest now applies request IDs, consistent exception JSON, stricter CORS, and security headers
 - Phase 12 search and mutation throttling: ✅ publishing, upload, and search routes now use fixed-window limits
+- Phase 12 unit tests: ✅ rate limiter, chapter access, story util, and worker scheduling/scoring tests pass under Node 24
+- Phase 12 Dockerfiles: ✅ API and worker Dockerfiles plus `.dockerignore` are present and documented
 - Phase 4 API acceptance walkthrough: ⚪ not exercised end to end yet
 - Phase 3 live upload verification: ⚪ blocked by missing Cloudinary credentials
 - Phase 9 worker runtime walkthrough: ⚪ blocked until local PostgreSQL is available
 - Phase 10 webhook and grant walkthrough: ⚪ blocked until local PostgreSQL is available
 - Phase 11 admin runtime walkthrough: ⚪ blocked until local PostgreSQL is available
-- Phase 12 runtime and test walkthrough: ⚪ blocked until local PostgreSQL is available and test suites are added
+- Phase 12 integration, E2E, and container walkthrough: ⚪ blocked until local PostgreSQL is available and Docker is runnable here
 - Node-version note: the local terminal now reports `v24.14.0`, while the agent tool shell may still emit a stale `v20.11.1` engine warning for `pnpm`
