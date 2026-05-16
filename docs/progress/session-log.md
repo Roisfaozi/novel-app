@@ -272,3 +272,34 @@
 - ✅ Story and chapter management flows have create, edit, and schedule UI shells
 - ✅ Dashboard pages compile server-side and stay aligned with the current design system
 - ⚠️ Author dashboard still needs live API mutations, real persistence, and TipTap integration before Phase 6 can be closed
+
+## Session 9 — 2026-05-16
+
+**Agent:** AI coding agent
+**Phase:** 6 — Restricted Chapter Editor
+
+### Completed
+
+- Installed `@tiptap/react`, `@tiptap/starter-kit`, and `@tiptap/extension-placeholder` in `apps/web`
+- Added `apps/web/src/components/chapter-editor.tsx` as a restricted authoring surface with headings, emphasis, quotes, and list controls
+- Replaced chapter create and edit placeholders with the live TipTap editor component plus draft metrics and release controls
+- Added fixture-backed chapter body HTML and editor placeholder styling in `apps/web/app/globals.css`
+
+### Validation Results
+
+- `pnpm lint`: ✅ pass
+- `pnpm --filter @app/web build`: ✅ pass
+- `pnpm build`: ✅ pass
+- `pnpm typecheck`: ⚠️ requires rerun after build because `apps/web` includes generated `.next/types`
+
+### Key Decisions
+
+- Keep the TipTap editor in a client component imported into server routes instead of using `next/dynamic` with `ssr: false` in App Router pages
+- Restrict the editor toolbar to prose-safe formatting so publish and access rules stay server-driven
+
+### Acceptance Snapshot
+
+- ✅ Author chapter create and edit routes now have a working restricted rich-text editor
+- ✅ Draft metrics, schedule links, publish-now shell, and archive shell live next to the editor
+- ✅ Phase 6 stays fixture-backed but no longer relies on static editor placeholders
+- ⚠️ Editor save and publish actions still need live API mutations before Phase 6 can be closed

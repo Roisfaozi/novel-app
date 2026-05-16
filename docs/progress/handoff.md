@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Phase 6 author dashboard shells are implemented with server-rendered fixture data — pending live author API integration, TipTap wiring, and unresolved Phase 3/4 environment verification.
+Phase 6 author dashboard now includes a restricted TipTap chapter editor over fixture data — pending live author API integration and unresolved Phase 3/4 environment verification.
 
 ## Completed since last handoff
 
@@ -21,10 +21,12 @@ Phase 6 author dashboard shells are implemented with server-rendered fixture dat
 - Added fixture-backed author dashboard content source and reusable `DashboardShell` layout in `apps/web`
 - Implemented dashboard overview, onboarding, story list, story create/edit, chapter list, chapter create/edit, chapter scheduling, analytics, and monetization pages
 - Re-ran lint, typecheck, and build after Phase 6 route additions and fixed label-to-input accessibility issues in dashboard forms
+- Installed TipTap packages in `apps/web` and added a restricted chapter editor client component for create/edit chapter routes
+- Replaced chapter editor placeholders with live authoring surfaces, toolbar actions, draft metrics, and editor placeholder styling
 
 ## In progress
 
-- Phase 6 acceptance verification and eventual replacement of dashboard fixture data with live author APIs
+- Phase 6 acceptance verification and eventual replacement of dashboard fixture data plus editor saves with live author APIs
 
 ## Blocked
 
@@ -37,7 +39,7 @@ Phase 6 author dashboard shells are implemented with server-rendered fixture dat
 1. Start Docker services and rerun `pnpm db:migrate` plus `pnpm db:seed`
 2. Exercise author profile, story, chapter, and locked chapter flows against the seeded database
 3. Replace Phase 6 dashboard fixtures with live author API reads and mutations
-4. Wire TipTap into chapter create and edit pages with restricted formatting rules
+4. Connect chapter editor save, publish, archive, and schedule controls to the Phase 4 author APIs
 5. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover`
 6. Re-run the validation suite on Node 24 before release signoff
 
@@ -52,6 +54,7 @@ Phase 6 author dashboard shells are implemented with server-rendered fixture dat
 - `pnpm test`: ⚪ no test tasks are defined yet
 - Phase 5 public route build: ✅ homepage, author, story, chapter, genre, tag, search, and sitemap compile successfully
 - Phase 6 dashboard route build: ✅ dashboard overview, onboarding, stories, chapters, analytics, and monetization routes compile successfully
+- Phase 6 chapter editor build: ✅ create and edit chapter routes compile with the restricted TipTap editor
 - Phase 4 API acceptance walkthrough: ⚪ not exercised end to end yet
 - Phase 3 live upload verification: ⚪ blocked by missing Cloudinary credentials
 - Note: every command warns that the current shell is Node `20.11.1` while `package.json` targets Node `>=24.0.0`
