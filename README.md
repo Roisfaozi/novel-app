@@ -118,6 +118,11 @@ API and worker Dockerfiles now live in:
 - `apps/api/Dockerfile`
 - `apps/worker/Dockerfile`
 
+Both images now use multi-stage builds:
+- `prod-deps` installs production dependencies only
+- `builder` performs the full workspace build
+- `runner` copies only production dependencies plus compiled outputs
+
 Build commands:
 
 ```bash
