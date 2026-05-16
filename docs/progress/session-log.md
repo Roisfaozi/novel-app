@@ -532,7 +532,7 @@
 - Added a shared error-tracking hook in `packages/logger` and documented the new security env vars in `.env.example` and `README.md`
 - Added baseline browser security headers in `apps/web/next.config.ts`
 - Added Node 24 unit tests for rate limiting, chapter access rules, story sanitization/slug helpers, and worker scheduling/feed-score helpers
-- Added API and worker Dockerfiles plus a root `.dockerignore` and README container instructions
+- Added multi-stage API and worker Dockerfiles plus a root `.dockerignore` and README container instructions
 
 ### Validation Results
 
@@ -554,5 +554,5 @@
 - ✅ API responses now include request IDs and consistent error envelopes for unexpected failures
 - ✅ Next and Nest both send baseline security headers
 - ✅ First-pass unit coverage now exists for limiter, access, util, and worker rule paths
-- ✅ API and worker Dockerfiles are present for container-based launch prep
+- ✅ API and worker multi-stage Dockerfiles are present for container-based launch prep
 - ⚠️ Integration/E2E coverage and full runtime verification are still pending for overall Phase 12 signoff

@@ -46,7 +46,7 @@ Phase 12 hardening now includes rate limiting, stricter CORS/security headers, r
 - Added optional shared error-tracking hooks tied to `SENTRY_DSN` without enabling any third-party SDK by default
 - Added baseline browser security headers for Next responses and documented new security env vars in `.env.example` and `README.md`
 - Added Node 24 unit tests for limiter cleanup, chapter access rules, story sanitization/slug utilities, and worker release/feed score helpers
-- Added root-context Dockerfiles for the API and worker plus `.dockerignore` and README container usage notes
+- Added root-context multi-stage Dockerfiles for the API and worker plus `.dockerignore` and README container usage notes
 
 ## In progress
 
@@ -100,7 +100,7 @@ Phase 12 hardening now includes rate limiting, stricter CORS/security headers, r
 - Phase 12 API hardening: ✅ Nest now applies request IDs, consistent exception JSON, stricter CORS, and security headers
 - Phase 12 search and mutation throttling: ✅ publishing, upload, and search routes now use fixed-window limits
 - Phase 12 unit tests: ✅ rate limiter, chapter access, story util, and worker scheduling/scoring tests pass under Node 24
-- Phase 12 Dockerfiles: ✅ API and worker Dockerfiles plus `.dockerignore` are present and documented
+- Phase 12 Dockerfiles: ✅ API and worker multi-stage Dockerfiles plus `.dockerignore` are present and documented
 - Phase 4 API acceptance walkthrough: ⚪ not exercised end to end yet
 - Phase 3 live upload verification: ⚪ blocked by missing Cloudinary credentials
 - Phase 9 worker runtime walkthrough: ⚪ blocked until local PostgreSQL is available
