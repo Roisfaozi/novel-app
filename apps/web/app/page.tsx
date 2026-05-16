@@ -3,10 +3,11 @@ import { BookOpenText, LibraryBig, LockKeyhole, Search } from "lucide-react";
 import { PageSection } from "@/components/page-section";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { getFeaturedGenres, getFeaturedTags, getHomeStories } from "@/lib/public-content";
+import { getHomeStories } from "@/lib/public-api";
+import { getFeaturedGenres, getFeaturedTags } from "@/lib/public-content";
 
-export default function HomePage() {
-  const stories = getHomeStories();
+export default async function HomePage() {
+  const stories = await getHomeStories();
   const genres = getFeaturedGenres();
   const tags = getFeaturedTags();
 
@@ -72,14 +73,14 @@ export default function HomePage() {
           {stories.map((story) => (
             <StoryCard
               key={story.slug}
-              authorName={story.authorName}
-              chapterCount={story.chapterCount}
+              authorName={story.author.penName}
+              chapterCount={story.publicChapters}
               description={story.description}
-              href={`/stories/${story.authorSlug}/${story.slug}`}
-              statusLabel={story.statusLabel}
-              tags={story.tags.map((tag) => ({ label: tag.label }))}
+              href={`/stories/${story.author.slug}/${story.slug}`}
+              statusLabel={story.storyStatus}
+              tags={story.storyTags.map((tag) => ({ label: tag.tag.name }))}
               title={story.title}
-              updatedLabel={story.updatedLabel}
+              updatedLabel={new Date(story.updatedAt).toLocaleDateString()}
             />
           ))}
         </div>
