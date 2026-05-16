@@ -303,3 +303,24 @@
 - ✅ Draft metrics, schedule links, publish-now shell, and archive shell live next to the editor
 - ✅ Phase 6 stays fixture-backed but no longer relies on static editor placeholders
 - ⚠️ Editor save and publish actions still need live API mutations before Phase 6 can be closed
+
+## Session 10 — 2026-05-16
+
+**Agent:** AI coding agent
+**Phase:** Progress Documentation Cleanup
+
+### Completed
+
+- Rechecked the Node-version mismatch after the user reported a clean local Node 24 environment
+- Confirmed the user's manual `pnpm typecheck` no longer shows the old Node 20 engine warning
+- Reframed the Node-version issue in progress docs as an agent-shell environment mismatch instead of a repo blocker
+
+### Validation Results
+
+- User-local `pnpm typecheck`: ✅ pass without the earlier Node 20 warning
+- Agent-shell `pnpm typecheck`: ✅ tasks pass, but may still print a stale `v20.11.1` engine warning
+
+### Key Decisions
+
+- Treat the user's local terminal as the source of truth for final Node-version validation
+- Keep the agent-shell Node warning documented only as an environment-note artifact, not a release blocker

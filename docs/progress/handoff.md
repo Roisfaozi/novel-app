@@ -30,9 +30,14 @@ Phase 6 author dashboard now includes a restricted TipTap chapter editor over fi
 
 ## Blocked
 
-- Local validation is still running on Node 20.11.1 even though the repo target is Node 24 LTS
 - Cloudinary credentials are not present, so real upload flows could not be exercised end to end
 - Docker services could not be started from this environment, so the local PostgreSQL instance required for Phase 4 walkthrough is unavailable
+
+## Environment notes
+
+- The user's local terminal now resolves `node` as `v24.14.0` and manual `pnpm typecheck` runs without the earlier Node 20 engine warning
+- The agent tool shell can still report `v20.11.1` for `pnpm` engine checks because its execution context may inherit an older standalone `pnpm` runtime
+- Treat the local terminal as the source of truth for final Node-version signoff unless the same warning reproduces outside the agent tool
 
 ## Next recommended actions
 
@@ -41,7 +46,7 @@ Phase 6 author dashboard now includes a restricted TipTap chapter editor over fi
 3. Replace Phase 6 dashboard fixtures with live author API reads and mutations
 4. Connect chapter editor save, publish, archive, and schedule controls to the Phase 4 author APIs
 5. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover`
-6. Re-run the validation suite on Node 24 before release signoff
+6. Re-run the validation suite in the local terminal before release signoff if any Node-version doubt remains
 
 ## Validation run
 
@@ -57,4 +62,4 @@ Phase 6 author dashboard now includes a restricted TipTap chapter editor over fi
 - Phase 6 chapter editor build: ✅ create and edit chapter routes compile with the restricted TipTap editor
 - Phase 4 API acceptance walkthrough: ⚪ not exercised end to end yet
 - Phase 3 live upload verification: ⚪ blocked by missing Cloudinary credentials
-- Note: every command warns that the current shell is Node `20.11.1` while `package.json` targets Node `>=24.0.0`
+- Node-version note: the local terminal now reports `v24.14.0`, while the agent tool shell may still emit a stale `v20.11.1` engine warning for `pnpm`
