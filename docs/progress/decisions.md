@@ -28,3 +28,5 @@
 | 2026-05-16 | Keep fixture fallback for Phase 6 author reads while wiring live mutations | The dashboard stays reviewable when local API or database services are unavailable, but real forms can still target the author APIs |
 | 2026-05-16 | Resolve Phase 7 reader actions by public slugs instead of exposing internal UUIDs in public pages | Story, author, and chapter pages can stay fixture-backed while authenticated reader actions still target stable server-side lookups |
 | 2026-05-16 | Track reader progress from a lightweight client-side scroll tracker with authenticated API writes | Satisfies MVP continue-reading and completion requirements without moving business logic into React components |
+| 2026-05-17 | Keep Phase 9 worker logic inside `apps/worker` with shared package imports only | Respects the no app-to-app imports rule while letting the worker use Prisma directly for release and scoring jobs |
+| 2026-05-17 | Run the worker on startup and then on a non-overlapping 5-15 minute interval | Matches the scheduling requirement and keeps repeated cycles idempotent inside one worker process |

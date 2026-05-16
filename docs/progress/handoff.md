@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Phase 8 Discovery is underway: public search and feed pages now use live API data, and search supports query, genre, tag, and sorting filters. Feed score calculation logic has been added to the API backend, with worker scheduling pending in Phase 9.
+Phase 9 worker foundations are now implemented: the worker promotes due chapters, refreshes story counters, and recalculates feed scores on a recurring loop. Remaining work is runtime verification against a real PostgreSQL instance plus replacing the last Phase 6 analytics fixtures.
 
 ## Completed since last handoff
 
@@ -32,16 +32,18 @@ Phase 8 Discovery is underway: public search and feed pages now use live API dat
 - Added Phase 8 public API helper and wired home, genre, tag, and search pages to live API data
 - Added search page filters for query, genre, tag, and sort order through the API
 - Added backend feed score calculation logic in `StoryService.calculateFeedScores`
+- Added a real Phase 9 worker job loop in `apps/worker` for scheduled chapter promotion, story counter refresh, and feed score recalculation
+- Added `WORKER_POLL_INTERVAL_MINUTES` env validation and documented the worker loop in `.env.example` plus `README.md`
 
 ## In progress
 
-- Phase 7 acceptance verification plus replacement of the remaining dashboard overview and analytics fixtures with live data
-- Phase 8 feed scoring worker registration and scheduled feed recalculation
+- Phase 7 and Phase 9 acceptance verification once local PostgreSQL is available
+- Replacement of the remaining dashboard overview and analytics fixtures with live data
 
 ## Blocked
 
 - Cloudinary credentials are not present, so real upload flows could not be exercised end to end
-- Docker services could not be started from this environment, so the local PostgreSQL instance required for Phase 4 walkthrough is unavailable
+- Docker services could not be started from this environment, so the local PostgreSQL instance required for the Phase 4, Phase 7, and Phase 9 walkthroughs is unavailable
 
 ## Environment notes
 
@@ -51,11 +53,11 @@ Phase 8 Discovery is underway: public search and feed pages now use live API dat
 
 ## Next recommended actions
 
-1. Add Phase 9 scheduled worker registration for feed scoring and chapter promotions
-2. Start Docker services and rerun `pnpm db:migrate` plus `pnpm db:seed`
-3. Exercise author profile, story, chapter, library, follow, and continue-reading flows against the seeded database
-4. Replace Phase 6 dashboard overview and analytics fixtures with live metrics or safe empty states
-5. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover`
+1. Start Docker services and rerun `pnpm db:migrate` plus `pnpm db:seed`
+2. Exercise author profile, story, chapter, library, follow, continue-reading, and worker promotion flows against the seeded database
+3. Replace Phase 6 dashboard overview and analytics fixtures with live metrics or safe empty states
+4. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover`
+5. Continue into Phase 10 monetization-ready access grants once runtime verification is complete
 
 ## Validation run
 
@@ -72,6 +74,8 @@ Phase 8 Discovery is underway: public search and feed pages now use live API dat
 - Phase 6 author API integration: ✅ onboarding, story forms, chapter forms, and schedule page build against live API helpers
 - Phase 7 reader pages: ✅ library and continue-reading routes compile with authenticated server-side data helpers
 - Phase 7 reader actions: ✅ save/remove library, story follow, author follow, and chapter progress APIs compile
+- Phase 9 worker build: ✅ scheduled release and feed refresh loop compiles inside `apps/worker`
 - Phase 4 API acceptance walkthrough: ⚪ not exercised end to end yet
 - Phase 3 live upload verification: ⚪ blocked by missing Cloudinary credentials
+- Phase 9 worker runtime walkthrough: ⚪ blocked until local PostgreSQL is available
 - Node-version note: the local terminal now reports `v24.14.0`, while the agent tool shell may still emit a stale `v20.11.1` engine warning for `pnpm`

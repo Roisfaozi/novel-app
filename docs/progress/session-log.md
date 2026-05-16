@@ -422,3 +422,34 @@
 - ✅ Search page supports query and sort options through backend APIs
 - ✅ Feed endpoints now order stories by calculated feed score
 - ⚠️ Scheduled feed recalculation worker is still pending
+
+## Session 14 — 2026-05-17
+
+**Agent:** AI coding agent
+**Phase:** 9 — Scheduled Release Worker
+
+### Completed
+
+- Replaced the worker placeholder with a real recurring maintenance loop in `apps/worker/src/main.ts`
+- Added `apps/worker/src/jobs/story-jobs.ts` to promote due scheduled chapters to `early_access` or `public`
+- Refreshed story counters after promotions so public chapter totals and visibility timestamps stay consistent
+- Added recurring feed score recalculation for published stories in the worker cycle
+- Added `WORKER_POLL_INTERVAL_MINUTES` env validation plus `.env.example` and `README.md` updates
+
+### Validation Results
+
+- `pnpm lint`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+- `pnpm build`: ✅ pass
+
+### Key Decisions
+
+- Keep worker release and scoring logic inside `apps/worker` and import only from shared packages
+- Run the maintenance loop immediately on startup, then repeat on a non-overlapping interval
+
+### Acceptance Snapshot
+
+- ✅ Due scheduled chapters can now be promoted by the worker logic
+- ✅ Story counters are refreshed after chapter promotions
+- ✅ Published story feed scores are recalculated inside the worker loop
+- ⚠️ Runtime walkthrough is still blocked until PostgreSQL is available locally

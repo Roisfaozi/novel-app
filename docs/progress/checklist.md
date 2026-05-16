@@ -64,11 +64,11 @@
 | P7-003  | Reader Features  | Continue-reading                 | needs_review | agent | Continue-reading page now lists the latest chapter touched per story                  | 2026-05-16   |
 | P7-004  | Reader Features  | Follow system                    | needs_review | agent | Story and author follow toggles now call authenticated reader APIs                    | 2026-05-16   |
 | P8-001  | Discovery        | Full-text search                 | done         | agent | Search query and public feed search now use API-backed filters                        | 2026-05-16   |
-| P8-002  | Discovery        | Feed scoring job                 | in_progress  | agent | Feed score calculation logic implemented; worker scheduling pending                   | 2026-05-16   |
+| P8-002  | Discovery        | Feed scoring job                 | needs_review | agent | Feed scoring now runs in the worker loop and refreshes story ranking data             | 2026-05-17   |
 | P8-003  | Discovery        | Advanced filters                 | done         | agent | Search page supports sort, genre, and tag query filters                               | 2026-05-16   |
-| P9-001  | Worker           | Chapter release worker           | not_started  | —     | —                                                                                     | —            |
-| P9-002  | Worker           | Story counter updates            | not_started  | —     | —                                                                                     | —            |
-| P9-003  | Worker           | Feed score refresh               | not_started  | —     | —                                                                                     | —            |
+| P9-001  | Worker           | Chapter release worker           | needs_review | agent | Worker now promotes due scheduled chapters to early access or public                  | 2026-05-17   |
+| P9-002  | Worker           | Story counter updates            | needs_review | agent | Worker refreshes story counters after each chapter promotion cycle                    | 2026-05-17   |
+| P9-003  | Worker           | Feed score refresh               | needs_review | agent | Worker recalculates published story feed scores on a 5-15 minute loop                | 2026-05-17   |
 | P10-001 | Monetization     | Author pass plan tables          | not_started  | —     | —                                                                                     | —            |
 | P10-002 | Monetization     | Stripe webhook endpoint          | not_started  | —     | —                                                                                     | —            |
 | P10-003 | Monetization     | Admin test grants                | not_started  | —     | —                                                                                     | —            |
