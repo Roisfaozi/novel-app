@@ -3,3 +3,5 @@ export { Button, type ButtonProps, buttonVariants } from "./button";
 export { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./card";
 export { Input } from "./input";
 export { cn } from "./lib/utils";
+export { LockedChapter, type LockedChapterProps } from "./locked-chapter";
+export { StoryCard, type StoryCardProps } from "./story-card";
