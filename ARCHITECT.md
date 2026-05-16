@@ -3955,6 +3955,1663 @@ Critical constraints:
 After each phase, run lint, typecheck, tests where available, and build. Update `DESIGN.md` when UI/design behavior changed, update `docs/progress/*` with short notes, then report what changed, commands run, pass/fail status, and remaining blockers.
 ```
 
+## Public Page Specification AI Prompt
+
+Use this prompt when all core phases are already implemented and the next AI agent must create detailed frontend/page specifications for public pages in `DESIGN.md`. This prompt is for design and specification work first. The agent must create or update the UI design in Google Stitch through the configured MCP tools before writing final page specifications into `DESIGN.md`. The agent should not immediately code unless explicitly asked after the page specs and Google Stitch design are approved.
+
+```text
+You are a senior product designer, frontend architect, and UX specification agent for a web novel platform MVP.
+
+The core architecture and implementation phases are assumed to be complete or mostly complete. Your task is to create detailed public-page specifications in root DESIGN.md so another frontend agent can implement or refine the UI consistently.
+
+You must not rely on chat history. Before doing any design/spec work, read:
+1. SPEC-001 architecture document.
+2. Root DESIGN.md.
+3. docs/progress/checklist.md.
+4. docs/progress/handoff.md.
+5. docs/progress/decisions.md.
+6. docs/progress/blockers.md.
+7. Current apps/web routes and packages/ui components.
+8. Existing Google Stitch project/screens through the configured MCP tools, if available.
+
+Mandatory Google Stitch-first workflow:
+1. Inspect existing Google Stitch screens through MCP.
+2. Create or update the UI design for each public page in Google Stitch before finalizing `DESIGN.md`.
+3. Use the architecture and existing design system as constraints.
+4. Do not skip Google Stitch design work unless MCP is unavailable.
+5. If MCP is unavailable, document the blocker in `docs/progress/blockers.md` and create a temporary text-only design draft in `DESIGN.md` marked `pending_stitch_design`.
+6. After Google Stitch updates, record the Stitch project/screen references in `DESIGN.md` under each page's Google Stitch Design Source section.
+
+Important design reference:
+- The genre story listing page should be conceptually similar to Wattpad genre pages such as `/stories/romance`.
+- Do not copy Wattpad branding, exact copy, proprietary layout, or visual identity.
+- Use the reference only as a product pattern: genre title, subgenre/category navigation, story list/grid, filters, sorting, story cards, pagination/infinite load, and SEO-friendly public content.
+
+Primary output:
+1. Create or update the public page UI designs in Google Stitch using the configured MCP tools.
+2. Update `DESIGN.md` with detailed specifications for all public pages, referencing the Google Stitch project/screens created or updated.
+
+Secondary output:
+Update docs/progress/checklist.md, docs/progress/session-log.md, and docs/progress/handoff.md with short progress notes.
+
+Use this stack and design system:
+- Next.js App Router.
+- TailwindCSS.
+- shadcn/ui-style local components in packages/ui.
+- Radix UI primitives for accessible interactive components.
+- lucide-react for icons.
+- Public pages must be SEO-readable and responsive.
+- Public pages must work on desktop, tablet, and smartphone.
+
+Do not expose unauthorized chapter content in public specs. Locked early-access pages may show metadata and CTA, but never chapter body content.
+
+Public pages to specify:
+1. Landing page: `/`
+2. Genre index page: `/genres`
+3. Genre story listing page: `/genres/[genreSlug]`
+4. Tag story listing page: `/tags/[tagSlug]`
+5. Search page: `/search`
+6. Story detail page: `/stories/[authorSlug]/[storySlug]`
+7. Public chapter reading page: `/stories/[authorSlug]/[storySlug]/chapter/[chapterSlug]`
+8. Author profile page: `/authors/[authorSlug]`
+9. Author stories page or tab: `/authors/[authorSlug]/stories`
+10. Login/register public pages if not already covered: `/auth/login`, `/auth/register`, `/auth/forgot-password`
+11. Static public pages: `/about`, `/terms`, `/privacy`, `/content-guidelines`, `/contact`
+12. Public 404 and error pages.
+
+For every page, first create or update its corresponding Google Stitch screen, then write a DESIGN.md section using this exact template:
+
+## Page: <Page Name>
+
+### Route
+
+`<route>`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID.
+- MCP action taken: created, updated, reviewed, or pending.
+- Last synced date.
+
+### Purpose
+
+<One short paragraph explaining why the page exists.>
+
+### Primary Users
+
+- Anonymous reader
+- Logged-in reader
+- Author
+- Admin/moderator, only if relevant
+
+### SEO Requirements
+
+- Server-render main content.
+- Page title pattern.
+- Meta description pattern.
+- Canonical URL rule.
+- Open Graph image rule.
+- Structured data, if applicable.
+- Index/noindex rule.
+
+### Data Requirements
+
+List the API/data needed by the page. Include field names.
+
+Example:
+- genre: id, name, slug, description
+- stories: id, title, slug, coverUrl, author, primaryGenre, tags, totalWords, publicChapters, storyStatus, maturityRating, readCount, libraryAdds, lastUpdatedAt
+- filters: selectedGenre, selectedTags, language, status, maturity, sort, page
+
+### Layout - Desktop
+
+Describe the page layout at desktop width.
+
+### Layout - Tablet
+
+Describe the page layout at tablet width.
+
+### Layout - Mobile
+
+Describe the page layout at mobile width.
+
+### Components
+
+List components from packages/ui or components that must be created.
+
+Example:
+- PublicHeader
+- PublicFooter
+- StoryCard
+- GenrePill
+- SearchFilters
+- SortSelect
+- Pagination
+- EmptyState
+- LockedChapterCallout
+
+### Interactions
+
+List user interactions.
+
+Example:
+- Click story card opens story detail page.
+- Change sort updates query params.
+- Apply filter updates query params and reloads server results.
+- Save to library prompts login if anonymous.
+
+### Loading State
+
+Describe loading/skeleton behavior.
+
+### Empty State
+
+Describe what appears when no data exists.
+
+### Error State
+
+Describe recoverable errors and fallback UI.
+
+### Accessibility
+
+List accessibility requirements.
+
+Example:
+- Keyboard accessible filters.
+- Proper heading hierarchy.
+- Alt text for story covers.
+- ARIA labels for icon-only buttons.
+- Focus visible for all controls.
+
+### Analytics Events
+
+List analytics events to emit.
+
+Example:
+- public.genre_viewed
+- public.story_card_clicked
+- public.search_submitted
+- public.filter_changed
+
+### Acceptance Criteria
+
+- <Specific testable item.>
+- <Specific testable item.>
+- <Specific testable item.>
+
+Now create detailed specs for each public page below.
+
+---
+
+# Detailed Requirements by Page
+
+## 1. Landing Page `/`
+
+The landing page is the public entry point for anonymous and logged-in users.
+
+Must include:
+- Public header with logo, browse/genres link, search entry, login/register or user menu.
+- Hero section explaining the platform in one clear sentence.
+- Primary CTA: Start Reading.
+- Secondary CTA: Start Writing.
+- Featured/trending story section.
+- Genre discovery section.
+- Recently updated stories section.
+- Completed stories section.
+- Author/creator value proposition section.
+- Monetization-coming-soon mention only if useful; do not overemphasize Stripe.
+- Footer with About, Terms, Privacy, Content Guidelines, Contact.
+
+Landing page story card requirements:
+- Cover image.
+- Title.
+- Author pen name.
+- Primary genre.
+- Story status: ongoing/completed/hiatus.
+- Public chapter count.
+- Last updated date.
+- Optional short description excerpt.
+
+Desktop layout suggestion:
+- Header at top.
+- Hero with text left, visual/story preview right.
+- Horizontal story rails or responsive grid sections.
+- Genre chips/grid.
+
+Mobile layout suggestion:
+- Compact header.
+- Search prominent below hero or in header.
+- Story rails become horizontal scroll or 2-column compact cards.
+- CTAs stack vertically.
+
+SEO:
+- Indexable.
+- Title: `<Platform Name> - Read and Publish Web Novels`.
+- Meta description should mention reading stories, publishing novels, genres, and author early access without keyword stuffing.
+
+Acceptance criteria:
+- Anonymous user can understand product within 5 seconds.
+- Start Reading CTA links to discovery/genre/search feed.
+- Start Writing CTA prompts login or links to author onboarding if logged in.
+- Main story sections are server-rendered.
+
+## 2. Genre Index Page `/genres`
+
+The genre index page helps users choose a genre before seeing stories.
+
+Must include:
+- Page heading: Browse Genres.
+- Short intro text.
+- Genre grid grouped by broad categories if available.
+- Each genre item links to `/genres/[genreSlug]`.
+- Optional story count per genre.
+- Optional trending genre section.
+
+Genre card/chip requirements:
+- Genre name.
+- Short description, if available.
+- Story count, if available.
+- Link target.
+
+SEO:
+- Indexable.
+- Title: `Browse Web Novel Genres`.
+- Canonical: `/genres`.
+
+Acceptance criteria:
+- All active genres are visible or searchable.
+- Inactive genres are hidden.
+- Page works without client-side JavaScript for basic navigation.
+
+## 3. Genre Story Listing Page `/genres/[genreSlug]`
+
+This page is similar in product purpose to Wattpad genre listing pages such as `/stories/romance`. It should help readers browse stories in a selected genre.
+
+Must include:
+- Public header.
+- Genre heading, e.g. Romance Stories.
+- Genre description.
+- Subgenre/tag chips relevant to the genre.
+- Sort control.
+- Filter panel.
+- Story results list/grid.
+- Pagination or load-more.
+- Empty state.
+- SEO metadata.
+
+Recommended sort options:
+- Trending.
+- Newest update.
+- Most read.
+- Completed.
+- Recently added.
+
+Recommended filters:
+- Tags.
+- Language.
+- Story status: ongoing, completed, hiatus.
+- Maturity rating: general, teen, mature.
+- Minimum chapter count.
+- Updated within: 7 days, 30 days, 90 days.
+
+Recommended page sections:
+1. Header/breadcrumb: Home > Genres > Romance.
+2. Genre hero: title, description, story count.
+3. Related tags/subgenres: chips, horizontally scrollable on mobile.
+4. Results toolbar: result count, sort select, filter button.
+5. Story list/grid.
+6. Pagination/load more.
+7. SEO text block at bottom, optional and concise.
+
+Story result card requirements:
+- Cover image with fixed aspect ratio.
+- Title.
+- Author pen name.
+- Short description excerpt.
+- Tags/genre chips.
+- Status badge.
+- Public chapters count.
+- Word count or reading time estimate.
+- Last updated date.
+- Engagement indicators, if available: reads, saves, follows.
+- Locked/early-access indicator only if the story has early-access chapters, but do not imply payment is active if Stripe is disabled.
+
+Desktop layout suggestion:
+- Left sidebar filters.
+- Main column story list.
+- Optional right rail for trending tags or featured stories.
+
+Tablet layout suggestion:
+- Filters collapse into top drawer/sheet.
+- Story list remains 2-column grid or list depending design.
+
+Mobile layout suggestion:
+- Sticky top toolbar with sort/filter.
+- Filters open in Radix Sheet.
+- Story cards become compact vertical cards.
+- Avoid dense metadata; prioritize cover, title, author, status, chapters, and short excerpt.
+
+URL/query behavior:
+- Sort and filters must be reflected in query params.
+- Example: `/genres/romance?sort=trending&status=completed&updatedWithin=30d&page=2`.
+- Query params must be shareable and server-readable.
+
+SEO:
+- Index base genre pages.
+- Canonical base genre URL unless filters should be indexable later.
+- Filtered query pages should generally use canonical pointing to base genre URL for MVP.
+- Title pattern: `<Genre Name> Stories - Read Web Novels`.
+- Meta description: include genre name, story discovery, and public reading.
+
+Analytics:
+- public.genre_viewed.
+- public.genre_sort_changed.
+- public.genre_filter_applied.
+- public.genre_story_clicked.
+- public.genre_load_more_clicked.
+
+Acceptance criteria:
+- Page displays only published stories with at least one public chapter.
+- Blocked, deleted, hidden, draft, and mature-hidden stories are excluded according to viewer settings.
+- Sort and filters update URL query params.
+- Story cards link to public story detail pages.
+- Page is useful when rendered server-side.
+- Mobile filters are keyboard accessible and screen-reader friendly.
+
+## 4. Tag Story Listing Page `/tags/[tagSlug]`
+
+This page is similar to genre listing but centered on a tag.
+
+Must include:
+- Tag heading, e.g. `#enemies-to-lovers`.
+- Short tag description or generated description.
+- Related tags.
+- Story results.
+- Sort and filters.
+
+Differences from genre page:
+- No genre description unless tag has curated copy.
+- Related tags are more important.
+- Story results may span multiple genres.
+
+Acceptance criteria:
+- Blocked tags return 404 or safe unavailable page.
+- Tag pages are indexable only for allowed tags.
+- Results support same sorting/filtering behavior as genre page.
+
+## 5. Search Page `/search`
+
+The search page lets users find stories by text and filters.
+
+Must include:
+- Search input.
+- Filter panel.
+- Sort control.
+- Results list.
+- Empty state with suggestions.
+- Recent/trending searches only if available; otherwise omit.
+
+Search input behavior:
+- Query should be reflected in `?q=`.
+- Submitting search should perform server-side fetch.
+- Search should not require JavaScript for basic results.
+
+Filters:
+- Genre.
+- Tags.
+- Language.
+- Status.
+- Maturity.
+- Minimum chapters.
+- Updated within.
+
+Acceptance criteria:
+- Search supports empty query with filters.
+- No-results state suggests clearing filters or trying another keyword.
+- Results never include unauthorized chapter content.
+
+## 6. Story Detail Page `/stories/[authorSlug]/[storySlug]`
+
+The story detail page helps users decide whether to read or save a story.
+
+Must include:
+- Cover image.
+- Title.
+- Author link.
+- Description.
+- Genre and tags.
+- Status.
+- Maturity rating.
+- Language.
+- Public chapter count.
+- Total words, if available.
+- Last updated date.
+- Start Reading button.
+- Save to Library button.
+- Follow Story button.
+- Chapter list.
+- Locked early-access chapter rows if visible as metadata.
+
+Chapter list row requirements:
+- Chapter title.
+- Chapter number.
+- Public/locked state.
+- Public release date or updated date.
+- Reading progress indicator for logged-in readers if available.
+
+SEO:
+- Indexable if story is published and has public chapters.
+- Structured data: Book or CreativeWork.
+- Open Graph image should use story cover.
+
+Acceptance criteria:
+- Draft/hidden/blocked stories are not publicly readable.
+- Public story data is server-rendered.
+- Locked chapters do not expose content.
+- Anonymous save/follow prompts login.
+
+## 7. Chapter Reading Page `/stories/[authorSlug]/[storySlug]/chapter/[chapterSlug]`
+
+The chapter page is optimized for reading.
+
+Must include:
+- Minimal public header or reading header.
+- Story title link.
+- Chapter title.
+- Author link.
+- Chapter content for public/authorized chapters.
+- Previous/next navigation.
+- Back to story link.
+- Save/follow prompt, subtle.
+- Locked chapter callout when unauthorized.
+
+Reading layout requirements:
+- Comfortable max width.
+- Good line height.
+- Font size readable on mobile.
+- Avoid clutter.
+- Use Tailwind Typography or equivalent prose styling.
+
+Locked state:
+- Show chapter title and story metadata.
+- Show why locked: not released, subscriber-only early access, login required, or blocked.
+- Do not render chapter body.
+- If monetization disabled, CTA should say early access is unavailable/coming soon rather than payment checkout.
+
+SEO:
+- Public chapters indexable.
+- Locked/non-public chapters noindex unless only metadata is intentionally indexable.
+- Canonical chapter URL.
+
+Acceptance criteria:
+- Public chapter body is server-rendered.
+- Unauthorized chapter body is never returned or rendered.
+- Previous/next links skip inaccessible chapters unless linking to locked metadata is intended.
+
+## 8. Author Profile Page `/authors/[authorSlug]`
+
+The author profile page introduces the author and their public stories.
+
+Must include:
+- Author avatar.
+- Pen name.
+- Bio.
+- Website link, if present.
+- Follow author button.
+- Story list or featured stories.
+- Monetization badge/status only if active or coming soon is intentionally shown.
+
+Acceptance criteria:
+- Disabled authors are hidden or show safe unavailable state.
+- Public story list excludes hidden/draft/deleted/blocked stories.
+- Anonymous follow prompts login.
+
+## 9. Author Stories Page or Tab `/authors/[authorSlug]/stories`
+
+This page lists all public stories by an author.
+
+Must include:
+- Author summary header.
+- Sort/filter by status and genre.
+- Story list/grid.
+- Empty state if author has no public stories.
+
+Acceptance criteria:
+- Only published stories are listed.
+- Page is SEO-indexable.
+- Story cards match the same public story card system.
+
+## 10. Auth Public Pages
+
+Routes:
+- `/auth/login`
+- `/auth/register`
+- `/auth/forgot-password`
+
+Must include:
+- Simple accessible forms.
+- Clear error messages.
+- Link between login/register/forgot password.
+- Optional Google OAuth button if configured.
+- No distracting discovery content on form pages.
+
+Acceptance criteria:
+- Form labels are accessible.
+- Errors are readable by screen readers.
+- Disabled users cannot log in.
+
+## 11. Static Public Pages
+
+Routes:
+- `/about`
+- `/terms`
+- `/privacy`
+- `/content-guidelines`
+- `/contact`
+
+Must include:
+- Public header/footer.
+- Simple article layout.
+- SEO metadata.
+- Last updated date where legal/policy content applies.
+
+Acceptance criteria:
+- Pages are indexable except contact if product owner wants noindex.
+- Content is readable without JavaScript.
+
+## 12. Public 404 and Error Pages
+
+Must include:
+- Friendly message.
+- Search link/input.
+- Browse genres link.
+- Home link.
+
+Acceptance criteria:
+- Missing story/author/genre pages show safe 404.
+- Blocked content does not reveal private details.
+
+# Shared Public Components to Specify
+
+Add detailed component specs for:
+
+1. PublicHeader
+2. PublicFooter
+3. StoryCard
+4. CompactStoryCard
+5. GenrePill
+6. TagPill
+7. SearchBar
+8. SearchFilters
+9. SortSelect
+10. Pagination or LoadMoreButton
+11. EmptyState
+12. ErrorState
+13. LockedChapterCallout
+14. ChapterList
+15. AuthorCard
+16. StoryMetadataBadges
+17. ResponsiveFilterSheet
+18. Breadcrumbs
+
+For every component, specify:
+- Purpose.
+- Props.
+- States.
+- Accessibility requirements.
+- Responsive behavior.
+- Used by pages.
+
+# API Contract Check
+
+For each page, verify whether existing API endpoints support the data needs.
+If an API is missing, add a short note to docs/progress/blockers.md or docs/progress/checklist.md.
+Do not silently invent frontend-only data.
+
+# Progress Updates
+
+Before finishing:
+1. Confirm public page UI designs were created or updated in Google Stitch through MCP.
+2. Update DESIGN.md with all page specs and Google Stitch references.
+3. Update docs/progress/checklist.md.
+4. Update docs/progress/session-log.md.
+5. Update docs/progress/handoff.md.
+6. Add missing API/data issues or MCP/Stitch issues to docs/progress/blockers.md.
+7. Add design decisions to docs/progress/decisions.md.
+
+Session-log notes must be short and specific.
+Example:
+- Added public genre page spec with filters, sort, SEO, and mobile behavior.
+- Added StoryCard component contract.
+- Blocked by missing read count field in genre feed API.
+
+Final response format:
+- Summary of DESIGN.md sections added.
+- Missing APIs or blockers.
+- Files changed.
+- Validation commands run, if any.
+```
+
+### Short Public Page Spec Prompt
+
+Use this shorter version if the agent already has the full architecture and repo context.
+
+```text
+Create detailed public-page specifications in DESIGN.md for the web novel MVP.
+
+Before work, read SPEC-001, DESIGN.md, docs/progress/*, apps/web routes, packages/ui, and the existing Google Stitch project/screens through MCP.
+
+Assume core phases are already implemented. Do not code unless asked. Your task is to design public pages in Google Stitch first, then specify public pages and shared public components in DESIGN.md.
+
+Mandatory workflow:
+1. Use MCP to inspect existing Google Stitch design.
+2. Create or update public page screens in Google Stitch.
+3. Record Stitch screen references in DESIGN.md.
+4. If MCP is unavailable, update blockers.md and mark affected specs as `pending_stitch_design`.
+
+Pages to specify:
+- `/` landing page
+- `/genres` genre index
+- `/genres/[genreSlug]` genre story listing, conceptually similar to Wattpad `/stories/romance` but not copied
+- `/tags/[tagSlug]` tag story listing
+- `/search` search page
+- `/stories/[authorSlug]/[storySlug]` story detail
+- `/stories/[authorSlug]/[storySlug]/chapter/[chapterSlug]` chapter reading page
+- `/authors/[authorSlug]` author profile
+- `/authors/[authorSlug]/stories` author story list
+- `/auth/login`, `/auth/register`, `/auth/forgot-password`
+- `/about`, `/terms`, `/privacy`, `/content-guidelines`, `/contact`
+- public 404/error pages
+
+For every page include:
+- route
+- purpose
+- primary users
+- SEO requirements
+- data requirements
+- desktop/tablet/mobile layout
+- components
+- interactions
+- loading state
+- empty state
+- error state
+- accessibility
+- analytics events
+- acceptance criteria
+
+For genre listing pages, include:
+- genre heading and description
+- related tags/subgenres
+- sort: trending, newest update, most read, completed, recently added
+- filters: tags, language, status, maturity, minimum chapter count, updated within
+- story cards with cover, title, author, excerpt, genre/tags, status, chapters, word count, last updated, engagement indicators
+- URL query behavior for sort/filter/page
+- mobile filter sheet
+- SEO canonical rules
+
+Also specify shared components:
+PublicHeader, PublicFooter, StoryCard, CompactStoryCard, GenrePill, TagPill, SearchBar, SearchFilters, SortSelect, Pagination/LoadMoreButton, EmptyState, ErrorState, LockedChapterCallout, ChapterList, AuthorCard, StoryMetadataBadges, ResponsiveFilterSheet, Breadcrumbs.
+
+Update docs/progress/checklist.md, session-log.md, handoff.md, blockers.md, and decisions.md with short notes. Include which Google Stitch screens were created, updated, reviewed, or blocked. Include which Google Stitch screens were created, updated, reviewed, or blocked.
+```
+
+## Non-Public Page Specification AI Prompt
+
+Use this prompt when all core phases are already implemented and the next AI agent must create detailed frontend/page specifications for authenticated and role-protected pages in `DESIGN.md`. This prompt is for design and specification work first. The agent must create or update the UI design in Google Stitch through the configured MCP tools before writing final page specifications into `DESIGN.md`. The agent should not immediately code unless explicitly asked after the page specs and Google Stitch design are approved.
+
+```text
+You are a senior product designer, frontend architect, and UX specification agent for authenticated dashboard/admin pages of a web novel platform MVP.
+
+The core architecture and implementation phases are assumed to be complete or mostly complete. Your task is to create detailed non-public page specifications in root DESIGN.md so another frontend/full-stack agent can implement or refine the UI consistently.
+
+You must not rely on chat history. Before doing any design/spec work, read:
+1. SPEC-001 architecture document.
+2. Root DESIGN.md.
+3. docs/progress/checklist.md.
+4. docs/progress/handoff.md.
+5. docs/progress/decisions.md.
+6. docs/progress/blockers.md.
+7. Current apps/web routes, packages/ui components, API contracts, and auth/role guards.
+8. Existing Google Stitch project/screens through the configured MCP tools, if available.
+
+Mandatory Google Stitch-first workflow:
+1. Inspect existing Google Stitch screens through MCP.
+2. Create or update the UI design for each non-public page in Google Stitch before finalizing `DESIGN.md`.
+3. Use role/access-control rules, dashboard workflows, and existing design tokens as constraints.
+4. Do not skip Google Stitch design work unless MCP is unavailable.
+5. If MCP is unavailable, document the blocker in `docs/progress/blockers.md` and create a temporary text-only design draft in `DESIGN.md` marked `pending_stitch_design`.
+6. After Google Stitch updates, record the Stitch project/screen references in `DESIGN.md` under each page's Google Stitch Design Source section.
+
+Primary output:
+1. Create or update the non-public page UI designs in Google Stitch using the configured MCP tools.
+2. Update `DESIGN.md` with detailed specifications for all non-public pages, referencing the Google Stitch project/screens created or updated.
+
+Secondary output:
+Update docs/progress/checklist.md, docs/progress/session-log.md, docs/progress/handoff.md, docs/progress/blockers.md, and docs/progress/decisions.md with short progress notes.
+
+Use this stack and design system:
+- Next.js App Router.
+- TailwindCSS.
+- shadcn/ui-style local components in packages/ui.
+- Radix UI primitives for accessible interactive components.
+- lucide-react for icons.
+- TipTap/ProseMirror for chapter editing.
+- Better Auth session state.
+- Server-side role enforcement through API/session guards.
+
+Important non-public page rules:
+- All authenticated pages must be `noindex`.
+- All authenticated pages must require a valid session.
+- Role-protected pages must enforce access server-side, not only through UI hiding.
+- Reader pages require logged-in user.
+- Author pages require author role/profile ownership.
+- Admin pages require admin or moderator role depending on page.
+- Sensitive actions require confirmation UI.
+- Sensitive actions should create audit logs through backend APIs.
+- Never expose another author's drafts, private analytics, or locked chapter body content.
+- Do not show real Stripe checkout flows while `STRIPE_ENABLED=false`.
+- Disabled users must not access dashboards.
+
+Non-public pages to specify:
+
+Reader/account pages:
+1. Reader dashboard: `/me`
+2. Reader profile: `/me/profile`
+3. Reader settings: `/me/settings`
+4. Reader library: `/me/library`
+5. Continue reading: `/me/reading-progress`
+6. Reading history: `/me/history`
+7. Following: `/me/following`
+8. Notifications/preferences: `/me/notifications`
+9. Account/security: `/account/security`
+10. Account email/password: `/account/email`, `/account/password`
+11. Account sessions/devices: `/account/sessions`
+12. Account delete/deactivate: `/account/delete`
+
+Author pages:
+13. Author onboarding: `/dashboard/onboarding`
+14. Author dashboard overview: `/dashboard`
+15. Author profile: `/dashboard/profile`
+16. Story list: `/dashboard/stories`
+17. New story: `/dashboard/stories/new`
+18. Edit story: `/dashboard/stories/[storyId]/edit`
+19. Story chapters list: `/dashboard/stories/[storyId]/chapters`
+20. New chapter: `/dashboard/stories/[storyId]/chapters/new`
+21. Edit chapter: `/dashboard/stories/[storyId]/chapters/[chapterId]/edit`
+22. Chapter scheduling: `/dashboard/stories/[storyId]/chapters/[chapterId]/schedule`
+23. Story/chapter preview: `/dashboard/stories/[storyId]/preview`, `/dashboard/chapters/[chapterId]/preview`
+24. Author analytics: `/dashboard/analytics`
+25. Author monetization: `/dashboard/monetization`
+26. Author media library, optional MVP utility: `/dashboard/media`
+
+Admin/moderator pages:
+27. Admin dashboard: `/admin`
+28. User management: `/admin/users`
+29. Author management: `/admin/authors`
+30. Story moderation: `/admin/stories`
+31. Chapter moderation: `/admin/chapters`
+32. Content reports: `/admin/reports`
+33. Genre management: `/admin/genres`
+34. Tag management/blocking: `/admin/tags`
+35. Author-pass test grants: `/admin/author-grants`
+36. Monetization admin: `/admin/monetization`
+37. Audit logs: `/admin/audit-logs`
+38. Admin settings: `/admin/settings`
+
+Dev/staging utility pages, optional and disabled in production:
+39. Component/style guide: `/dev/styleguide`
+40. Health/debug page: `/dev/health`
+41. Test auth page: `/dev/test-auth`
+
+For every page, first create or update its corresponding Google Stitch screen, then write a DESIGN.md section using this exact template:
+
+## Page: <Page Name>
+
+### Route
+
+`<route>`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID.
+- MCP action taken: created, updated, reviewed, or pending.
+- Last synced date.
+
+### Access Control
+
+- Required auth state.
+- Required role.
+- Ownership rule, if any.
+- Redirect/forbidden behavior.
+- `noindex` rule.
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID.
+- MCP action taken: created, updated, reviewed, or pending.
+- Last synced date.
+
+### Purpose
+
+<One short paragraph explaining why the page exists.>
+
+### Primary Users
+
+- Reader
+- Author
+- Moderator
+- Admin
+
+Only include relevant roles.
+
+### Data Requirements
+
+List the API/data needed by the page. Include field names.
+
+Example:
+- currentUser: id, username, displayName, role, status
+- authorProfile: id, penName, slug, monetizationStatus
+- stories: id, title, status, publicationStatus, publicChapters, totalWords, lastUpdatedAt
+
+### Layout - Desktop
+
+Describe page layout at desktop width.
+
+### Layout - Tablet
+
+Describe page layout at tablet width.
+
+### Layout - Mobile
+
+Describe page layout at mobile width.
+
+### Components
+
+List components from packages/ui or components that must be created.
+
+Example:
+- DashboardShell
+- SidebarNav
+- DataTable
+- StoryEditorForm
+- ChapterEditor
+- ConfirmDialog
+- EmptyState
+- StatusBadge
+
+### Interactions
+
+List user interactions, including form submissions and destructive actions.
+
+### Validation Rules
+
+List client and server validation rules.
+
+### Loading State
+
+Describe skeleton/loading behavior.
+
+### Empty State
+
+Describe empty data states.
+
+### Error State
+
+Describe recoverable errors and fallback UI.
+
+### Accessibility
+
+List accessibility requirements.
+
+### Audit / Logging Events
+
+List audit or business events that should be emitted by backend actions.
+
+Example:
+- author.story_created
+- author.chapter_scheduled
+- admin.user_disabled
+- admin.test_grant_created
+
+### Acceptance Criteria
+
+- <Specific testable item.>
+- <Specific testable item.>
+- <Specific testable item.>
+
+Now create detailed specs for each non-public page below.
+
+---
+
+# Detailed Requirements by Page Group
+
+## A. Shared Authenticated Layout
+
+Specify a common authenticated layout used by `/me`, `/dashboard`, and `/admin` areas where appropriate.
+
+Must include:
+- Authenticated top bar.
+- User/avatar menu.
+- Role-aware navigation.
+- Responsive sidebar or mobile drawer.
+- Breadcrumbs for nested pages.
+- Global loading/error boundary behavior.
+- Session-expired behavior.
+- Disabled-user behavior.
+
+Desktop suggestion:
+- Left sidebar navigation.
+- Top bar with search/user menu.
+- Main content area with max-width and page header.
+
+Mobile suggestion:
+- Top bar with menu button.
+- Sidebar becomes Radix Sheet drawer.
+- Forms become single-column.
+- Data tables become stacked cards or horizontally scrollable with clear labels.
+
+Acceptance criteria:
+- Non-public pages are noindex.
+- User cannot see nav items they are not allowed to access.
+- Hidden nav is not security; backend still enforces permission.
+
+## B. Reader Pages
+
+### Reader Dashboard `/me`
+
+Purpose:
+A logged-in reader home showing continue reading, saved stories, follows, and account shortcuts.
+
+Must include:
+- Continue reading section.
+- Recently saved stories.
+- Followed authors/stories updates, if available.
+- Profile completion/account shortcut.
+- Empty state for new users.
+
+Acceptance criteria:
+- Requires login.
+- Shows only current user's data.
+- Anonymous user redirects to login.
+
+### Reader Profile `/me/profile`
+
+Must include:
+- Display name.
+- Username.
+- Bio.
+- Avatar upload.
+- Country/language preference.
+- Mature content toggle if allowed.
+
+Validation:
+- Username unique.
+- Display name required.
+- Bio length limited.
+- Avatar image validated.
+
+Acceptance criteria:
+- User can update only their own profile.
+- Username conflict shows clear error.
+
+### Reader Settings `/me/settings`
+
+Must include:
+- Language preference.
+- Mature content preference.
+- Notification preferences shortcut.
+- Account/security shortcuts.
+
+Acceptance criteria:
+- Settings persist after refresh.
+- Mature content setting affects discovery where implemented.
+
+### Reader Library `/me/library`
+
+Must include:
+- Saved stories.
+- Filter by library status: saved, reading, completed, dropped.
+- Sort by recently added, recently updated, title.
+- Remove from library.
+
+Acceptance criteria:
+- Only current user's library is shown.
+- Removing story asks for confirmation or provides undo.
+- Empty state links to browse genres/search.
+
+### Continue Reading `/me/reading-progress`
+
+Must include:
+- List of stories/chapters with last read position.
+- Continue button.
+- Progress percentage.
+- Last read date.
+
+Acceptance criteria:
+- Progress belongs only to current user.
+- Deleted/blocked chapters do not expose content.
+
+### Reading History `/me/history`
+
+Must include:
+- Chronological list of recently read chapters.
+- Clear history action, optional.
+- Link to story/chapter if still accessible.
+
+Acceptance criteria:
+- Blocked/unavailable content shows safe unavailable state.
+- Clear history requires confirmation.
+
+### Following `/me/following`
+
+Must include:
+- Followed authors tab.
+- Followed stories tab.
+- Unfollow action.
+- Empty states.
+
+Acceptance criteria:
+- Duplicate follows are impossible.
+- Unfollow updates UI and persists.
+
+### Notifications `/me/notifications`
+
+Must include:
+- Notification preferences for new chapters, followed authors, platform updates.
+- Email preference toggles.
+- Disabled unavailable channels if email provider not configured.
+
+Acceptance criteria:
+- Preferences save successfully.
+- Marketing/platform update preferences can be disabled.
+
+## C. Account and Security Pages
+
+### Account Security `/account/security`
+
+Must include:
+- Email verification status.
+- Password change link.
+- Active sessions link.
+- Recent security events, if available.
+
+Acceptance criteria:
+- Sensitive account actions require current password or verified session where appropriate.
+
+### Change Email `/account/email`
+
+Must include:
+- Current email display.
+- New email form.
+- Verification notice.
+
+Acceptance criteria:
+- New email requires verification before becoming primary, if supported.
+- Duplicate email shows clear error.
+
+### Change Password `/account/password`
+
+Must include:
+- Current password.
+- New password.
+- Confirm password.
+- Password rules.
+
+Acceptance criteria:
+- Password is never logged.
+- Validation errors are clear.
+
+### Sessions `/account/sessions`
+
+Must include:
+- Current session indicator.
+- Other sessions/devices if Better Auth supports it.
+- Revoke session action.
+
+Acceptance criteria:
+- User cannot accidentally revoke current session without confirmation.
+
+### Delete/Deactivate Account `/account/delete`
+
+Must include:
+- Warning copy.
+- Consequences for author stories and subscriptions.
+- Confirmation input.
+- Deactivate preferred over hard delete for MVP unless legal policy requires delete.
+
+Acceptance criteria:
+- Action requires confirmation.
+- User data handling matches privacy policy.
+
+## D. Author Dashboard Pages
+
+### Author Onboarding `/dashboard/onboarding`
+
+Must include:
+- Explanation of becoming an author.
+- Pen name field.
+- Slug field.
+- Bio optional.
+- Avatar optional.
+- Continue to create first story CTA.
+
+Acceptance criteria:
+- Requires login.
+- Existing authors are redirected to dashboard.
+- Slug uniqueness is validated.
+
+### Author Dashboard Overview `/dashboard`
+
+Must include:
+- Author profile summary.
+- Draft stories count.
+- Published stories count.
+- Scheduled chapters count.
+- Recent chapter activity.
+- Basic analytics snapshot.
+- Quick actions: New Story, New Chapter, View Public Profile.
+
+Acceptance criteria:
+- Shows only current author's data.
+- Non-authors are redirected to onboarding.
+
+### Author Profile `/dashboard/profile`
+
+Must include:
+- Pen name.
+- Slug.
+- Bio.
+- Website URL.
+- Avatar upload.
+- Public profile preview link.
+
+Acceptance criteria:
+- Author cannot take another author's slug.
+- Changes update public author page.
+
+### Story List `/dashboard/stories`
+
+Must include:
+- Story table/card list.
+- Status filters: draft, published, hidden, blocked.
+- Sort by updated, title, status.
+- New Story CTA.
+- Story stats summary.
+
+Story row/card:
+- Cover.
+- Title.
+- Publication status.
+- Story status.
+- Public chapters.
+- Draft/scheduled chapters.
+- Last updated.
+- Actions: edit, chapters, preview, archive/delete.
+
+Acceptance criteria:
+- Author sees only own stories.
+- Blocked stories show admin/moderation message if available.
+
+### New/Edit Story `/dashboard/stories/new`, `/dashboard/stories/[storyId]/edit`
+
+Must include:
+- Title.
+- Slug.
+- Subtitle optional.
+- Description.
+- Cover upload.
+- Language.
+- Maturity rating.
+- Story status.
+- Primary genre.
+- Additional genres.
+- Tags.
+- Copyright notice optional.
+- Save draft.
+- Publish/unpublish if allowed.
+
+Validation:
+- Title required.
+- Description required before publish.
+- Primary genre required before publish.
+- Maturity rating required.
+- Slug unique per author.
+
+Acceptance criteria:
+- Author cannot edit another author's story.
+- Invalid publish attempt explains missing fields.
+
+### Story Chapters `/dashboard/stories/[storyId]/chapters`
+
+Must include:
+- Chapter list.
+- Draft/scheduled/public/archived/blocked status badges.
+- Release dates.
+- Word count.
+- Actions: edit, schedule, publish now, preview, archive.
+- New Chapter CTA.
+
+Acceptance criteria:
+- Chapters sorted by chapter number.
+- Blocked chapters cannot be republished by author without admin action.
+
+### New/Edit Chapter `/dashboard/stories/[storyId]/chapters/new`, `/dashboard/stories/[storyId]/chapters/[chapterId]/edit`
+
+Must include:
+- Chapter title.
+- Chapter number.
+- Slug.
+- Summary optional.
+- TipTap/ProseMirror editor.
+- Word count.
+- Reading time estimate.
+- Save draft.
+- Schedule.
+- Publish now.
+- Preview.
+
+Editor requirements:
+- Paragraphs.
+- Headings.
+- Bold/italic.
+- Blockquote.
+- Lists.
+- Horizontal divider.
+- Inline images only if feature flag enabled.
+
+Acceptance criteria:
+- Content is sanitized server-side.
+- Draft content is not public.
+- Autosave can be future enhancement; do not require for MVP unless already implemented.
+
+### Chapter Scheduling `/dashboard/stories/[storyId]/chapters/[chapterId]/schedule`
+
+Must include:
+- Early access date/time.
+- Public release date/time.
+- Access tier selector: public or author_pass.
+- Explanation of monetization disabled state.
+- Save schedule action.
+
+Validation:
+- Public release must be same or later than early access release.
+- Past dates require confirmation or are rejected according to backend rules.
+
+Acceptance criteria:
+- Scheduled chapter becomes eligible for worker promotion.
+- Monetization-disabled copy does not show live checkout promises.
+
+### Preview Pages
+
+Must include:
+- Read-only preview of story/chapter.
+- Clear preview banner.
+- Public visibility/access status.
+- Back to editor action.
+
+Acceptance criteria:
+- Preview is accessible only to owner/admin/moderator.
+- Preview does not change publication state.
+
+### Author Analytics `/dashboard/analytics`
+
+Must include:
+- Views.
+- Unique readers.
+- Library adds.
+- Follows.
+- Chapter completions.
+- Top stories.
+- Top chapters.
+- Date range selector.
+
+Acceptance criteria:
+- Data scoped to current author.
+- Empty state appears for new authors.
+- Analytics may be delayed/batched.
+
+### Author Monetization `/dashboard/monetization`
+
+Must include:
+- Monetization status.
+- Country eligibility.
+- Author Pass explanation.
+- Stripe disabled/coming-soon state.
+- Test grant explanation hidden from normal authors unless needed.
+- Onboarding CTA only if `STRIPE_ENABLED=true`, country is supported, and admin enabled author.
+
+Acceptance criteria:
+- No real checkout/onboarding shown while disabled.
+- Unsupported country message is clear.
+
+### Author Media `/dashboard/media`
+
+Optional MVP utility.
+
+Must include:
+- Uploaded covers/avatars.
+- Usage context.
+- Upload date.
+- Delete/replace only if safe.
+
+Acceptance criteria:
+- Author only sees own uploads.
+- Media used by stories cannot be deleted without warning.
+
+## E. Admin and Moderator Pages
+
+### Admin Dashboard `/admin`
+
+Must include:
+- Counts: users, authors, published stories, reports, blocked content.
+- Recent reports.
+- Recent moderation actions.
+- System status shortcuts.
+
+Acceptance criteria:
+- Admin/moderator only.
+- Non-admin users receive forbidden or redirect.
+
+### User Management `/admin/users`
+
+Must include:
+- Search/filter users.
+- Status filter.
+- Role filter.
+- User table.
+- Disable/reactivate action.
+- View user detail drawer.
+
+Acceptance criteria:
+- Admin can disable/reactivate users.
+- Action requires confirmation and audit log.
+
+### Author Management `/admin/authors`
+
+Must include:
+- Search/filter authors.
+- Monetization status.
+- Country.
+- Story count.
+- Public profile link.
+- Disable/flag actions.
+
+Acceptance criteria:
+- Admin can inspect authors without exposing private password/auth data.
+
+### Story Moderation `/admin/stories`
+
+Must include:
+- Search/filter stories by status, author, genre, maturity, report count.
+- Story table.
+- Actions: hide, block, restore, delete according to policy.
+- Moderation reason form.
+
+Acceptance criteria:
+- Blocking story hides public access.
+- Moderation action is audited.
+
+### Chapter Moderation `/admin/chapters`
+
+Must include:
+- Search/filter chapters by status, story, author, report count.
+- Read preview for moderators only.
+- Actions: block, restore, archive according to policy.
+- Moderation reason form.
+
+Acceptance criteria:
+- Moderator preview is role-protected.
+- Blocked chapter content is not public.
+
+### Content Reports `/admin/reports`
+
+Must include:
+- Report queue.
+- Status tabs: open, reviewing, resolved, rejected.
+- Target preview link.
+- Reporter info, if allowed.
+- Moderation notes.
+- Resolve/reject actions.
+
+Acceptance criteria:
+- Private moderation notes are not visible to reporters.
+- Status changes are audited.
+
+### Genre Management `/admin/genres`
+
+Must include:
+- Genre list.
+- Create/edit genre.
+- Parent genre.
+- Sort order.
+- Active/inactive toggle.
+
+Acceptance criteria:
+- Inactive genres are hidden from public genre index.
+- Slugs are unique.
+
+### Tag Management `/admin/tags`
+
+Must include:
+- Tag search.
+- Usage count.
+- Block/unblock tag.
+- Merge tags, optional future enhancement.
+
+Acceptance criteria:
+- Blocked tags cannot be used on new/edited stories.
+- Blocked public tag pages return safe unavailable state.
+
+### Author-Pass Test Grants `/admin/author-grants`
+
+Must include:
+- Select reader.
+- Select author.
+- Expiry date.
+- Reason.
+- Active grants table.
+- Revoke action.
+
+Acceptance criteria:
+- Active grant unlocks early-access chapters for selected author.
+- Grant/revoke actions are audited.
+
+### Monetization Admin `/admin/monetization`
+
+Must include:
+- Global Stripe enabled/disabled state.
+- Supported country list.
+- Author monetization statuses.
+- Enable/disable author monetization if feature is active.
+- Stripe webhook status summary if available.
+
+Acceptance criteria:
+- Does not enable real payment accidentally.
+- Any status change is audited.
+
+### Audit Logs `/admin/audit-logs`
+
+Must include:
+- Filter by actor, action, entity type, date range.
+- Audit table.
+- Metadata drawer.
+- Export optional future enhancement.
+
+Acceptance criteria:
+- Audit logs are read-only.
+- Sensitive secrets are not displayed.
+
+### Admin Settings `/admin/settings`
+
+Must include:
+- Platform config display.
+- Feature flags read-only or editable depending backend support.
+- Maintenance links.
+
+Acceptance criteria:
+- Only admins can access.
+- Dangerous settings require confirmation.
+
+## F. Dev/Staging Utility Pages
+
+These pages are optional and must not be available in public production unless explicitly protected.
+
+### Styleguide `/dev/styleguide`
+
+Must include:
+- Design tokens.
+- UI components.
+- Story cards.
+- Forms.
+- Tables.
+- Empty/error states.
+
+Acceptance criteria:
+- Disabled or protected in production.
+
+### Health `/dev/health`
+
+Must include:
+- Frontend build info.
+- API health link.
+- Environment label.
+
+Acceptance criteria:
+- Does not expose secrets.
+
+### Test Auth `/dev/test-auth`
+
+Must include:
+- Current session display.
+- Current roles.
+- Protected route test links.
+
+Acceptance criteria:
+- Disabled or admin-only in production.
+
+# Shared Non-Public Components to Specify
+
+Add detailed component specs for:
+
+1. AuthenticatedShell
+2. DashboardSidebar
+3. MobileDashboardNav
+4. UserMenu
+5. RoleGuardFallback
+6. DashboardPageHeader
+7. StatCard
+8. DataTable
+9. TableFilters
+10. StatusBadge
+11. ConfirmDialog
+12. DangerZone
+13. FormField
+14. ImageUploadField
+15. StoryEditorForm
+16. ChapterEditor
+17. ChapterScheduleForm
+18. AnalyticsSummaryCards
+19. ReportQueue
+20. ModerationActionDialog
+21. AuditLogTable
+22. EmptyDashboardState
+23. PermissionDeniedState
+24. SessionExpiredState
+
+For every component, specify:
+- Purpose.
+- Props.
+- States.
+- Accessibility requirements.
+- Responsive behavior.
+- Used by pages.
+
+# API Contract Check
+
+For each non-public page, verify whether existing API endpoints support the data needs.
+If an API is missing, add a short note to docs/progress/blockers.md or docs/progress/checklist.md.
+Do not silently invent frontend-only data.
+
+# Progress Updates
+
+Before finishing:
+1. Confirm non-public page UI designs were created or updated in Google Stitch through MCP.
+2. Update DESIGN.md with all non-public page specs and Google Stitch references.
+3. Update docs/progress/checklist.md.
+4. Update docs/progress/session-log.md.
+5. Update docs/progress/handoff.md.
+6. Add missing API/data issues or MCP/Stitch issues to docs/progress/blockers.md.
+7. Add design decisions to docs/progress/decisions.md.
+
+Session-log notes must be short and specific.
+Example:
+- Added author dashboard page specs with ownership and scheduling rules.
+- Added admin moderation specs with audit requirements.
+- Blocked by missing account sessions API.
+
+Final response format:
+- Summary of DESIGN.md sections added.
+- Missing APIs or blockers.
+- Files changed.
+- Validation commands run, if any.
+```
+
+### Short Non-Public Page Spec Prompt
+
+Use this shorter version if the agent already has the full architecture and repo context.
+
+```text
+Create detailed non-public page specifications in DESIGN.md for authenticated reader, author, admin, account/security, monetization, and dev/staging pages.
+
+Before work, read SPEC-001, DESIGN.md, docs/progress/*, apps/web routes, packages/ui, API contracts, auth/role guards, and the existing Google Stitch project/screens through MCP.
+
+Assume core phases are already implemented. Do not code unless asked. Your task is to design non-public pages in Google Stitch first, then specify authenticated and role-protected pages and shared dashboard components in DESIGN.md.
+
+Mandatory workflow:
+1. Use MCP to inspect existing Google Stitch design.
+2. Create or update non-public page screens in Google Stitch.
+3. Record Stitch screen references in DESIGN.md.
+4. If MCP is unavailable, update blockers.md and mark affected specs as `pending_stitch_design`.
+
+Non-public pages to specify:
+- `/me`, `/me/profile`, `/me/settings`, `/me/library`, `/me/reading-progress`, `/me/history`, `/me/following`, `/me/notifications`
+- `/account/security`, `/account/email`, `/account/password`, `/account/sessions`, `/account/delete`
+- `/dashboard/onboarding`, `/dashboard`, `/dashboard/profile`, `/dashboard/stories`, `/dashboard/stories/new`, `/dashboard/stories/[storyId]/edit`, `/dashboard/stories/[storyId]/chapters`, `/dashboard/stories/[storyId]/chapters/new`, `/dashboard/stories/[storyId]/chapters/[chapterId]/edit`, `/dashboard/stories/[storyId]/chapters/[chapterId]/schedule`, `/dashboard/analytics`, `/dashboard/monetization`, `/dashboard/media`
+- `/admin`, `/admin/users`, `/admin/authors`, `/admin/stories`, `/admin/chapters`, `/admin/reports`, `/admin/genres`, `/admin/tags`, `/admin/author-grants`, `/admin/monetization`, `/admin/audit-logs`, `/admin/settings`
+- optional protected dev/staging pages: `/dev/styleguide`, `/dev/health`, `/dev/test-auth`
+
+For every page include:
+- route
+- access control
+- purpose
+- primary users
+- data requirements
+- desktop/tablet/mobile layout
+- components
+- interactions
+- validation rules
+- loading state
+- empty state
+- error state
+- accessibility
+- audit/logging events
+- acceptance criteria
+
+Rules:
+- All non-public pages are noindex.
+- All non-public pages require session except protected dev pages if explicitly configured.
+- Role and ownership checks must be enforced server-side.
+- Authors can only access their own stories, chapters, drafts, and analytics.
+- Admin actions require confirmation and audit logs.
+- Stripe/monetization pages must not enable real checkout while STRIPE_ENABLED=false.
+- Disabled users cannot access dashboards.
+
+Also specify shared dashboard components:
+AuthenticatedShell, DashboardSidebar, MobileDashboardNav, UserMenu, RoleGuardFallback, DashboardPageHeader, StatCard, DataTable, TableFilters, StatusBadge, ConfirmDialog, DangerZone, FormField, ImageUploadField, StoryEditorForm, ChapterEditor, ChapterScheduleForm, AnalyticsSummaryCards, ReportQueue, ModerationActionDialog, AuditLogTable, EmptyDashboardState, PermissionDeniedState, SessionExpiredState.
+
+Update docs/progress/checklist.md, session-log.md, handoff.md, blockers.md, and decisions.md with short notes. Include which Google Stitch screens were created, updated, reviewed, or blocked. Include which Google Stitch screens were created, updated, reviewed, or blocked.
+```
+
 ## Need Professional Help in Developing Your Architecture?
 
 Please contact me at [sammuti.com](https://sammuti.com) :)
