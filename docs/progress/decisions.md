@@ -30,3 +30,5 @@
 | 2026-05-16 | Track reader progress from a lightweight client-side scroll tracker with authenticated API writes | Satisfies MVP continue-reading and completion requirements without moving business logic into React components |
 | 2026-05-17 | Keep Phase 9 worker logic inside `apps/worker` with shared package imports only | Respects the no app-to-app imports rule while letting the worker use Prisma directly for release and scoring jobs |
 | 2026-05-17 | Run the worker on startup and then on a non-overlapping 5-15 minute interval | Matches the scheduling requirement and keeps repeated cycles idempotent inside one worker process |
+| 2026-05-17 | Keep Phase 10 Stripe flows behind disabled stubs even after adding APIs | Satisfies the monetization-ready requirement without violating `STRIPE_ENABLED=false` at launch |
+| 2026-05-17 | Verify Stripe webhook signatures with a local HMAC helper plus Nest raw-body support | Avoids a new dependency while still validating signed webhook payloads before storing events |

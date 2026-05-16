@@ -69,10 +69,10 @@
 | P9-001  | Worker           | Chapter release worker           | needs_review | agent | Worker now promotes due scheduled chapters to early access or public                  | 2026-05-17   |
 | P9-002  | Worker           | Story counter updates            | needs_review | agent | Worker refreshes story counters after each chapter promotion cycle                    | 2026-05-17   |
 | P9-003  | Worker           | Feed score refresh               | needs_review | agent | Worker recalculates published story feed scores on a 5-15 minute loop                | 2026-05-17   |
-| P10-001 | Monetization     | Author pass plan tables          | not_started  | —     | —                                                                                     | —            |
-| P10-002 | Monetization     | Stripe webhook endpoint          | not_started  | —     | —                                                                                     | —            |
-| P10-003 | Monetization     | Admin test grants                | not_started  | —     | —                                                                                     | —            |
-| P10-004 | Monetization     | Disabled checkout stubs          | not_started  | —     | —                                                                                     | —            |
+| P10-001 | Monetization     | Author pass plan tables          | needs_review | agent | Authors can now save a disabled author pass plan and read support config              | 2026-05-17   |
+| P10-002 | Monetization     | Stripe webhook endpoint          | needs_review | agent | Stripe webhooks now verify signatures and store deduplicated events                   | 2026-05-17   |
+| P10-003 | Monetization     | Admin test grants                | needs_review | agent | Admins can list, create, and revoke author subscriber test grants                     | 2026-05-17   |
+| P10-004 | Monetization     | Disabled checkout stubs          | needs_review | agent | Checkout and customer portal endpoints now return safe disabled responses             | 2026-05-17   |
 | P11-001 | Admin            | Admin dashboard                  | not_started  | —     | —                                                                                     | —            |
 | P11-002 | Admin            | User management                  | not_started  | —     | —                                                                                     | —            |
 | P11-003 | Admin            | Content moderation               | not_started  | —     | —                                                                                     | —            |

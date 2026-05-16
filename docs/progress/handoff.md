@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Phase 9 worker foundations are now implemented: the worker promotes due chapters, refreshes story counters, and recalculates feed scores on a recurring loop. Remaining work is runtime verification against a real PostgreSQL instance plus replacing the last Phase 6 analytics fixtures.
+Phase 10 monetization-ready backend support is now in place: author pass plans, admin test grants, Stripe webhook storage, and disabled checkout stubs are implemented. Remaining work is runtime verification against PostgreSQL plus Phase 11 admin/moderation and the last Phase 6 analytics fixtures.
 
 ## Completed since last handoff
 
@@ -34,16 +34,19 @@ Phase 9 worker foundations are now implemented: the worker promotes due chapters
 - Added backend feed score calculation logic in `StoryService.calculateFeedScores`
 - Added a real Phase 9 worker job loop in `apps/worker` for scheduled chapter promotion, story counter refresh, and feed score recalculation
 - Added `WORKER_POLL_INTERVAL_MINUTES` env validation and documented the worker loop in `.env.example` plus `README.md`
+- Added monetization APIs in `apps/api` for author pass plans, admin subscriber grants, Stripe webhooks, and disabled checkout/customer portal stubs
+- Added Stripe signature verification with Nest raw-body support so incoming webhook payloads can be verified before storage
+- Connected the dashboard monetization page to live author-plan and support-config reads while keeping checkout disabled in the UI
 
 ## In progress
 
-- Phase 7 and Phase 9 acceptance verification once local PostgreSQL is available
+- Phase 7, Phase 9, and Phase 10 acceptance verification once local PostgreSQL is available
 - Replacement of the remaining dashboard overview and analytics fixtures with live data
 
 ## Blocked
 
 - Cloudinary credentials are not present, so real upload flows could not be exercised end to end
-- Docker services could not be started from this environment, so the local PostgreSQL instance required for the Phase 4, Phase 7, and Phase 9 walkthroughs is unavailable
+- Docker services could not be started from this environment, so the local PostgreSQL instance required for the Phase 4, Phase 7, Phase 9, and Phase 10 walkthroughs is unavailable
 
 ## Environment notes
 
@@ -54,10 +57,10 @@ Phase 9 worker foundations are now implemented: the worker promotes due chapters
 ## Next recommended actions
 
 1. Start Docker services and rerun `pnpm db:migrate` plus `pnpm db:seed`
-2. Exercise author profile, story, chapter, library, follow, continue-reading, and worker promotion flows against the seeded database
+2. Exercise author profile, story, chapter, library, follow, continue-reading, worker promotion, and monetization grant flows against the seeded database
 3. Replace Phase 6 dashboard overview and analytics fixtures with live metrics or safe empty states
 4. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover`
-5. Continue into Phase 10 monetization-ready access grants once runtime verification is complete
+5. Continue into Phase 11 admin and moderation flows after runtime verification
 
 ## Validation run
 
@@ -75,7 +78,10 @@ Phase 9 worker foundations are now implemented: the worker promotes due chapters
 - Phase 7 reader pages: ✅ library and continue-reading routes compile with authenticated server-side data helpers
 - Phase 7 reader actions: ✅ save/remove library, story follow, author follow, and chapter progress APIs compile
 - Phase 9 worker build: ✅ scheduled release and feed refresh loop compiles inside `apps/worker`
+- Phase 10 monetization APIs: ✅ author plan, grant, webhook, and disabled checkout routes compile
+- Phase 10 monetization dashboard: ✅ dashboard monetization route compiles against live author plan/config helpers
 - Phase 4 API acceptance walkthrough: ⚪ not exercised end to end yet
 - Phase 3 live upload verification: ⚪ blocked by missing Cloudinary credentials
 - Phase 9 worker runtime walkthrough: ⚪ blocked until local PostgreSQL is available
+- Phase 10 webhook and grant walkthrough: ⚪ blocked until local PostgreSQL is available
 - Node-version note: the local terminal now reports `v24.14.0`, while the agent tool shell may still emit a stale `v20.11.1` engine warning for `pnpm`

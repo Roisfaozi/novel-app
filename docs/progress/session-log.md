@@ -453,3 +453,34 @@
 - ✅ Story counters are refreshed after chapter promotions
 - ✅ Published story feed scores are recalculated inside the worker loop
 - ⚠️ Runtime walkthrough is still blocked until PostgreSQL is available locally
+
+## Session 15 — 2026-05-17
+
+**Agent:** AI coding agent
+**Phase:** 10 — Monetization Ready, Disabled by Default
+
+### Completed
+
+- Added Phase 10 contracts for author pass plans, admin subscriber grants, and checkout stub requests
+- Implemented monetization APIs in `apps/api` for author plan reads and updates, admin grant list/create/revoke, Stripe webhook ingestion, and disabled checkout/customer portal routes
+- Enabled Nest raw-body capture and added Stripe signature verification before storing webhook events
+- Connected the dashboard monetization screen to live backend plan/config reads while keeping all real Stripe actions disabled
+- Added supported-country configuration in shared env validation and `.env.example`
+
+### Validation Results
+
+- `pnpm lint`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+- `pnpm build`: ✅ pass
+
+### Key Decisions
+
+- Keep real Stripe checkout and portal actions behind disabled stubs until `STRIPE_ENABLED=true`
+- Use a local HMAC verifier for Stripe signatures to avoid adding a new dependency before launch
+
+### Acceptance Snapshot
+
+- ✅ `STRIPE_ENABLED=false` now blocks checkout and portal creation with safe disabled responses
+- ✅ Stripe events are verified, stored, and deduplicated by `stripe_event_id`
+- ✅ Admins can create and revoke test grants that feed the existing early-access access checks
+- ⚠️ Runtime webhook, grant, and author-plan walkthroughs still depend on local PostgreSQL availability
