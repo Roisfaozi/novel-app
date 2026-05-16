@@ -1,10 +1,15 @@
+import { getCurrentUserFromHeaders } from "@app/auth";
 import { Badge, Button } from "@app/ui";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { PageSection } from "@/components/page-section";
+import { ReaderFollowToggle } from "@/components/reader-follow-toggle";
+import { ReaderLibraryToggle } from "@/components/reader-library-toggle";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getStoryBySlug } from "@/lib/public-content";
+import { getReaderApiBaseUrl, getReaderStoryState } from "@/lib/reader-api";
 import { absoluteUrl } from "@/lib/site-config";
 
 export async function generateMetadata({
@@ -40,10 +45,13 @@ export default async function StoryPage({
 }) {
   const { authorSlug, storySlug } = await params;
   const story = getStoryBySlug(authorSlug, storySlug);
+  const currentUser = await getCurrentUserFromHeaders(await headers());
 
   if (!story) {
     notFound();
   }
+
+  const readerState = await getReaderStoryState(authorSlug, storySlug, Boolean(currentUser));
 
   return (
     <main className="min-h-screen bg-canvas">
@@ -103,10 +111,28 @@ export default async function StoryPage({
                   Start reading
                 </a>
               </Button>
-              <Button asChild variant="secondary">
-                <a href="/auth/register">Save to library</a>
-              </Button>
+              <ReaderLibraryToggle
+                apiBaseUrl={getReaderApiBaseUrl()}
+                authenticated={Boolean(currentUser)}
+                authorSlug={story.authorSlug}
+                initiallySaved={readerState.inLibrary}
+                storySlug={story.slug}
+              />
+              <ReaderFollowToggle
+                apiBaseUrl={getReaderApiBaseUrl()}
+                authenticated={Boolean(currentUser)}
+                authorSlug={story.authorSlug}
+                initiallyFollowed={readerState.storyFollowed}
+                kind="story"
+                storySlug={story.slug}
+              />
             </div>
+            {readerState.latestProgress ? (
+              <p className="text-sm text-muted">
+                Continue from chapter {readerState.latestProgress.chapterNumber}:{" "}
+                {readerState.latestProgress.chapterTitle}
+              </p>
+            ) : null}
           </div>
         </div>
       </PageSection>

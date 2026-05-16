@@ -1,10 +1,14 @@
+import { getCurrentUserFromHeaders } from "@app/auth";
 import { LockedChapter } from "@app/ui";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { PageSection } from "@/components/page-section";
+import { ReadingProgressTracker } from "@/components/reading-progress-tracker";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getChapterBySlug } from "@/lib/public-content";
+import { getReaderApiBaseUrl } from "@/lib/reader-api";
 import { absoluteUrl } from "@/lib/site-config";
 
 export async function generateMetadata({
@@ -42,6 +46,7 @@ export default async function ChapterPage({
 }) {
   const { authorSlug, storySlug, chapterSlug } = await params;
   const result = getChapterBySlug(authorSlug, storySlug, chapterSlug);
+  const currentUser = await getCurrentUserFromHeaders(await headers());
 
   if (!result) {
     notFound();
@@ -86,6 +91,20 @@ export default async function ChapterPage({
           )}
         </div>
       </PageSection>
+
+      {!chapter.isLocked ? (
+        <PageSection>
+          <div className="mx-auto max-w-3xl">
+            <ReadingProgressTracker
+              apiBaseUrl={getReaderApiBaseUrl()}
+              authenticated={Boolean(currentUser)}
+              authorSlug={authorSlug}
+              chapterSlug={chapterSlug}
+              storySlug={storySlug}
+            />
+          </div>
+        </PageSection>
+      ) : null}
 
       <SiteFooter />
     </main>

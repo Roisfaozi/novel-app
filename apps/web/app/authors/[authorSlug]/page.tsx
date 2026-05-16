@@ -1,10 +1,14 @@
+import { getCurrentUserFromHeaders } from "@app/auth";
 import { StoryCard } from "@app/ui";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { PageSection } from "@/components/page-section";
+import { ReaderFollowToggle } from "@/components/reader-follow-toggle";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getAuthorBySlug, getStoriesByAuthor } from "@/lib/public-content";
+import { getReaderApiBaseUrl, getReaderAuthorState } from "@/lib/reader-api";
 import { absoluteUrl } from "@/lib/site-config";
 
 export async function generateMetadata({
@@ -36,12 +40,14 @@ export async function generateMetadata({
 export default async function AuthorPage({ params }: { params: Promise<{ authorSlug: string }> }) {
   const { authorSlug } = await params;
   const author = getAuthorBySlug(authorSlug);
+  const currentUser = await getCurrentUserFromHeaders(await headers());
 
   if (!author) {
     notFound();
   }
 
   const stories = getStoriesByAuthor(authorSlug);
+  const readerState = await getReaderAuthorState(authorSlug, Boolean(currentUser));
 
   return (
     <main className="min-h-screen bg-canvas">
@@ -57,6 +63,13 @@ export default async function AuthorPage({ params }: { params: Promise<{ authorS
                 {author.name}
               </h1>
               <p className="text-lg text-muted">{author.tagline}</p>
+              <ReaderFollowToggle
+                apiBaseUrl={getReaderApiBaseUrl()}
+                authenticated={Boolean(currentUser)}
+                authorSlug={author.slug}
+                initiallyFollowed={readerState.authorFollowed}
+                kind="author"
+              />
             </div>
             <div className="rounded-xl border border-hairline bg-surface-card p-8 text-base leading-7 text-body">
               {author.bio}
