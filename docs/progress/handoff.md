@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Phase 7 reader features now cover library, continue-reading, follow toggles, and reading-progress writes, while Phase 6 still has fixture-backed overview analytics and Phase 3/4 runtime verification is still pending.
+Phase 8 Discovery is underway: public search and feed pages now use live API data, and search supports query, genre, tag, and sorting filters. Feed score calculation logic has been added to the API backend, with worker scheduling pending in Phase 9.
 
 ## Completed since last handoff
 
@@ -29,10 +29,14 @@ Phase 7 reader features now cover library, continue-reading, follow toggles, and
 - Added authenticated reader API endpoints for library, continue-reading, follows, and reading progress updates
 - Added reader-facing web helpers plus `/library` and `/continue-reading` pages in `apps/web`
 - Added save-to-library, follow, and progress tracker components to public story, author, and chapter routes
+- Added Phase 8 public API helper and wired home, genre, tag, and search pages to live API data
+- Added search page filters for query, genre, tag, and sort order through the API
+- Added backend feed score calculation logic in `StoryService.calculateFeedScores`
 
 ## In progress
 
 - Phase 7 acceptance verification plus replacement of the remaining dashboard overview and analytics fixtures with live data
+- Phase 8 feed scoring worker registration and scheduled feed recalculation
 
 ## Blocked
 
@@ -47,11 +51,11 @@ Phase 7 reader features now cover library, continue-reading, follow toggles, and
 
 ## Next recommended actions
 
-1. Start Docker services and rerun `pnpm db:migrate` plus `pnpm db:seed`
-2. Exercise author profile, story, chapter, library, follow, and continue-reading flows against the seeded database
-3. Replace Phase 6 dashboard overview and analytics fixtures with live metrics or safe empty states
-4. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover`
-5. Re-run the validation suite in the local terminal before release signoff if any Node-version doubt remains
+1. Add Phase 9 scheduled worker registration for feed scoring and chapter promotions
+2. Start Docker services and rerun `pnpm db:migrate` plus `pnpm db:seed`
+3. Exercise author profile, story, chapter, library, follow, and continue-reading flows against the seeded database
+4. Replace Phase 6 dashboard overview and analytics fixtures with live metrics or safe empty states
+5. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover`
 
 ## Validation run
 

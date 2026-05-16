@@ -44,6 +44,7 @@
 - ✅ pnpm build works (3/3 tasks)
 - ✅ Docker compose starts PostgreSQL and Redis
 - ✅ No secrets committed
+
 ## Session 2 — 2026-05-16
 
 **Agent:** AI coding agent
@@ -388,3 +389,36 @@
 - ✅ Reader progress writes create continue-reading entries and completion updates
 - ✅ Story and author follow toggles now persist through server-side APIs
 - ⚠️ Runtime walkthrough for reader flows still depends on local PostgreSQL availability
+
+## Session 13 — 2026-05-16
+
+**Agent:** AI coding agent
+**Phase:** 8 — Discovery/Search + Feed
+
+### Completed
+
+- Added shared public API helper in `apps/web/src/lib/public-api.ts`
+- Wired home, genre, tag, and search pages to live API-driven story feed data
+- Implemented backend story search in `apps/api/src/story/story.service.ts` with query filtering, sorting, and pagination
+- Added feed score calculation logic and backend ordering for public feeds
+- Updated `packages/contracts/src/index.ts` to expand search query schema with sorting and cursor pagination
+- Verified `pnpm lint`, `pnpm typecheck`, and `pnpm build` pass after API/frontend integration
+
+### Validation Results
+
+- `pnpm lint`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+- `pnpm build`: ✅ pass
+
+### Key Decisions
+
+- Use live backend APIs for public discovery pages instead of editorial fixture data
+- Keep API search and feed behavior compatible with genre/tag filters and sort options
+- Defer Phase 8 worker scheduling to the next task so API-side scoring logic can be wired first
+
+### Acceptance Snapshot
+
+- ✅ Public home, search, genre, and tag pages now compile against live API data
+- ✅ Search page supports query and sort options through backend APIs
+- ✅ Feed endpoints now order stories by calculated feed score
+- ⚠️ Scheduled feed recalculation worker is still pending
