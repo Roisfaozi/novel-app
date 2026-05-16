@@ -30,6 +30,15 @@ export const envSchema = z.object({
     .string()
     .transform((v) => v === "true")
     .default("false"),
+  MONETIZATION_SUPPORTED_COUNTRIES: z
+    .string()
+    .default("US,GB,CA,AU")
+    .transform((value) =>
+      value
+        .split(",")
+        .map((entry) => entry.trim().toUpperCase())
+        .filter(Boolean),
+    ),
 
   // Email
   EMAIL_PROVIDER: z.enum(["console", "resend", "sendgrid"]).default("console"),

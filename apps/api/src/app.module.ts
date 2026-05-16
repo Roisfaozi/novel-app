@@ -5,11 +5,19 @@ import { RolesGuard } from "@/auth/roles.guard";
 import { HealthController } from "@/health.controller";
 import { MediaController } from "@/media/media.controller";
 import { MediaService } from "@/media/media.service";
+import { MonetizationController } from "@/monetization/monetization.controller";
+import { MonetizationService } from "@/monetization/monetization.service";
 import { StoryController } from "@/story/story.controller";
 import { StoryService } from "@/story/story.service";
 
 @Module({
-  controllers: [HealthController, AuthController, MediaController, StoryController],
-  providers: [AuthGuard, RolesGuard, MediaService, StoryService],
+  controllers: [
+    HealthController,
+    AuthController,
+    MediaController,
+    MonetizationController,
+    StoryController,
+  ],
+  providers: [AuthGuard, RolesGuard, MediaService, MonetizationService, StoryService],
 })
 export class AppModule {}

@@ -163,9 +163,31 @@ export const searchStoriesQuerySchema = z.object({
   cursor: z.string().optional(),
 });
 
+export const authorPassPlanInputSchema = z.object({
+  name: z.string().trim().min(2).max(80).default("Author Pass"),
+  description: z.string().trim().max(2000).optional().or(z.literal("")),
+  monthlyPriceCents: z.coerce.number().int().min(100).max(500000),
+  currency: z.string().trim().length(3).default("USD"),
+  status: z.enum(MONETIZATION_STATUSES).default("disabled"),
+});
+
+export const subscriberGrantInputSchema = z.object({
+  readerUserId: z.string().trim().min(1),
+  authorSlug: z.string().trim().min(2).max(100),
+  reason: z.string().trim().min(2).max(40).default("admin_test"),
+  expiresAt: z.coerce.date().optional().nullable(),
+});
+
+export const stripeCheckoutStubInputSchema = z.object({
+  returnUrl: z.string().trim().url().optional(),
+});
+
 export type AuthorProfileInput = z.infer<typeof authorProfileInputSchema>;
 export type StoryInput = z.infer<typeof storyInputSchema>;
 export type ChapterInput = z.infer<typeof chapterInputSchema>;
 export type ChapterPublishInput = z.infer<typeof chapterPublishInputSchema>;
 export type ReadingProgressInput = z.infer<typeof readingProgressInputSchema>;
 export type SearchStoriesQuery = z.infer<typeof searchStoriesQuerySchema>;
+export type AuthorPassPlanInput = z.infer<typeof authorPassPlanInputSchema>;
+export type SubscriberGrantInput = z.infer<typeof subscriberGrantInputSchema>;
+export type StripeCheckoutStubInput = z.infer<typeof stripeCheckoutStubInputSchema>;
