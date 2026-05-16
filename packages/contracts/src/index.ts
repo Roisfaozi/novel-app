@@ -182,6 +182,45 @@ export const stripeCheckoutStubInputSchema = z.object({
   returnUrl: z.string().trim().url().optional(),
 });
 
+export const adminListQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  query: z.string().trim().max(120).optional(),
+});
+
+export const adminUserStatusInputSchema = z.object({
+  status: z.enum(USER_STATUSES),
+  reason: z.string().trim().max(500).optional().or(z.literal("")),
+});
+
+export const adminStoryModerationInputSchema = z.object({
+  publicationStatus: z.enum(PUBLICATION_STATUSES),
+  reason: z.string().trim().max(500).optional().or(z.literal("")),
+});
+
+export const adminChapterModerationInputSchema = z.object({
+  status: z.enum(CHAPTER_STATUSES),
+  reason: z.string().trim().max(500).optional().or(z.literal("")),
+});
+
+export const adminReportResolutionInputSchema = z.object({
+  status: z.enum(["open", "resolved", "dismissed"]).default("resolved"),
+  reason: z.string().trim().max(500).optional().or(z.literal("")),
+});
+
+export const adminGenreInputSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  slug: z.string().trim().min(2).max(100).optional().or(z.literal("")),
+  description: z.string().trim().max(2000).optional().or(z.literal("")),
+  parentGenreId: z.string().uuid().optional().nullable(),
+  sortOrder: z.coerce.number().int().min(0).max(10000).default(0),
+  isActive: z.boolean().default(true),
+});
+
+export const adminTagBlockInputSchema = z.object({
+  isBlocked: z.boolean(),
+  reason: z.string().trim().max(500).optional().or(z.literal("")),
+});
+
 export type AuthorProfileInput = z.infer<typeof authorProfileInputSchema>;
 export type StoryInput = z.infer<typeof storyInputSchema>;
 export type ChapterInput = z.infer<typeof chapterInputSchema>;
@@ -191,3 +230,10 @@ export type SearchStoriesQuery = z.infer<typeof searchStoriesQuerySchema>;
 export type AuthorPassPlanInput = z.infer<typeof authorPassPlanInputSchema>;
 export type SubscriberGrantInput = z.infer<typeof subscriberGrantInputSchema>;
 export type StripeCheckoutStubInput = z.infer<typeof stripeCheckoutStubInputSchema>;
+export type AdminListQuery = z.infer<typeof adminListQuerySchema>;
+export type AdminUserStatusInput = z.infer<typeof adminUserStatusInputSchema>;
+export type AdminStoryModerationInput = z.infer<typeof adminStoryModerationInputSchema>;
+export type AdminChapterModerationInput = z.infer<typeof adminChapterModerationInputSchema>;
+export type AdminReportResolutionInput = z.infer<typeof adminReportResolutionInputSchema>;
+export type AdminGenreInput = z.infer<typeof adminGenreInputSchema>;
+export type AdminTagBlockInput = z.infer<typeof adminTagBlockInputSchema>;

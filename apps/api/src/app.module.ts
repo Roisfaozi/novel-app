@@ -1,4 +1,6 @@
 import { Module } from "@nestjs/common";
+import { AdminController } from "@/admin/admin.controller";
+import { AdminService } from "@/admin/admin.service";
 import { AuthController } from "@/auth/auth.controller";
 import { AuthGuard } from "@/auth/auth.guard";
 import { RolesGuard } from "@/auth/roles.guard";
@@ -12,12 +14,13 @@ import { StoryService } from "@/story/story.service";
 
 @Module({
   controllers: [
+    AdminController,
     HealthController,
     AuthController,
     MediaController,
     MonetizationController,
     StoryController,
   ],
-  providers: [AuthGuard, RolesGuard, MediaService, MonetizationService, StoryService],
+  providers: [AdminService, AuthGuard, RolesGuard, MediaService, MonetizationService, StoryService],
 })
 export class AppModule {}
