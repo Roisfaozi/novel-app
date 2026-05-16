@@ -157,6 +157,9 @@ importers:
       '@app/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@app/database':
+        specifier: workspace:*
+        version: link:../../packages/database
       '@app/logger':
         specifier: workspace:*
         version: link:../../packages/logger

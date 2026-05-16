@@ -16,6 +16,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
+import { evaluateChapterAccessRules } from "@/story/chapter-access";
 import {
   countWords,
   estimateReadingTimeMinutes,
@@ -1335,50 +1336,31 @@ export class StoryService {
     viewerUserId?: string;
   }): Promise<ChapterAccessResult> {
     const { chapter } = input;
-
-    if (chapter.status === "blocked" || chapter.status === "archived") {
-      return { allowed: false, reason: "blocked" };
-    }
-
-    if (chapter.status === "public") {
-      return { allowed: true, reason: "public" };
-    }
-
-    if (!input.viewerUserId) {
-      return {
-        allowed: false,
-        reason: chapter.status === "early_access" ? "not_authenticated" : "not_released",
-      };
-    }
-
-    if (input.viewerRole === "admin" || input.viewerRole === "moderator") {
-      return { allowed: true, reason: "admin" };
-    }
-
-    if (chapter.story.author.userProfile.userId === input.viewerUserId) {
-      return { allowed: true, reason: "author_owner" };
-    }
-
-    const isEarlyAccessVisible =
+    const canCheckSubscriptions =
+      Boolean(input.viewerUserId) &&
+      input.viewerRole !== "admin" &&
+      input.viewerRole !== "moderator" &&
+      chapter.story.author.userProfile.userId !== input.viewerUserId &&
       chapter.status === "early_access" &&
-      chapter.earlyAccessAt &&
-      chapter.earlyAccessAt <= input.now;
+      Boolean(chapter.earlyAccessAt && chapter.earlyAccessAt <= input.now);
 
-    if (!isEarlyAccessVisible) {
-      return { allowed: false, reason: "not_released" };
-    }
+    const hasAccess = canCheckSubscriptions
+      ? await this.hasActiveAuthorAccess(
+          input.viewerUserId as string,
+          chapter.story.authorId,
+          input.now,
+        )
+      : false;
 
-    const hasAccess = await this.hasActiveAuthorAccess(
-      input.viewerUserId,
-      chapter.story.authorId,
-      input.now,
-    );
-
-    if (hasAccess) {
-      return { allowed: true, reason: "subscriber" };
-    }
-
-    return { allowed: false, reason: "not_subscribed" };
+    return evaluateChapterAccessRules({
+      authorUserId: chapter.story.author.userProfile.userId,
+      chapterStatus: chapter.status,
+      earlyAccessAt: chapter.earlyAccessAt,
+      now: input.now,
+      viewerHasActiveAuthorAccess: hasAccess,
+      viewerRole: input.viewerRole,
+      viewerUserId: input.viewerUserId,
+    });
   }
 
   private async requirePublicAuthorBySlug(authorSlug: string) {

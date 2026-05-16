@@ -67,6 +67,10 @@ export class FixedWindowRateLimiter {
     this.store.clear();
   }
 
+  getEntryCount() {
+    return this.store.size;
+  }
+
   private prune(now: number) {
     for (const [key, record] of this.store.entries()) {
       if (record.resetAt <= now) {
