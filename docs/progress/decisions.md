@@ -43,3 +43,4 @@
 | 2026-05-17 | Start the worker through a small production bootstrap script and update its Docker entrypoint | The real Phase 9 worker runs from `dist/apps/worker/src/main.js`, while the old `dist/main.js` output is only a stale placeholder |
 | 2026-05-17 | Split `createLogger` out of the logger barrel export | Prevents compiled ESM runtime cycles between `index` and `error-tracker` when API or worker boot shared logging from built artifacts |
 | 2026-05-17 | Serve author overview and analytics from live author metric snapshots with fixture fallback | Removes the last Phase 6 fixture-only blocker while keeping the dashboard reviewable when local API or database services are unavailable |
+| 2026-05-17 | Run API integration coverage through `node --import tsx --test` and controller-level harnesses | Node strip-types cannot execute Nest decorators cleanly, while sandbox port limits prevent `supertest` socket binding in this environment |

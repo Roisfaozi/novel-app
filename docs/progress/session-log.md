@@ -678,3 +678,33 @@
 - ✅ Phase 6 overview and analytics now use live author metrics when the API and database are available
 - ✅ The last major frontend fixture blocker is reduced to graceful fallback behavior rather than fixture-only rendering
 - ⚠️ Full acceptance across phases still depends on PostgreSQL-backed walkthroughs plus integration and E2E coverage
+
+## Session 22 — 2026-05-17
+
+**Agent:** AI coding agent
+**Phase:** 12 — API Integration Coverage
+
+### Completed
+
+- Installed `@nestjs/testing`, `supertest`, `@playwright/test`, and `tsx` to expand the Phase 12 test toolchain
+- Added controller-level API integration tests for story validation, monetization validation, admin dashboard delegation, and admin role-guard enforcement
+- Switched `@app/api` tests to `node --import tsx --test` so decorated Nest controllers can run under the Node 24 test runner
+- Documented the sandbox socket limitation that still blocks port-bound HTTP and browser-style acceptance runs in this environment
+
+### Validation Results
+
+- `pnpm --filter @app/api test`: ✅ pass
+- `pnpm test`: ✅ pass
+- `pnpm lint`: ✅ pass
+- `pnpm build`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+
+### Key Decisions
+
+- Keep Phase 12 integration coverage at the controller and role-guard layer for now because sandbox networking forbids local socket binding during automated runs
+
+### Acceptance Snapshot
+
+- ✅ Phase 12 now includes passing API integration coverage beyond unit tests
+- ✅ The API test runner can execute decorated Nest controllers reliably through `tsx`
+- ⚠️ Browser-level E2E and full HTTP acceptance still require a shell with socket access plus PostgreSQL and Docker availability
