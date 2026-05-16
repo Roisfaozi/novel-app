@@ -7,15 +7,15 @@
   "types": "./src/index.ts",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate deploy",
-    "db:migrate:dev": "prisma migrate dev",
-    "db:push": "prisma db push",
-    "db:seed": "tsx src/seed.ts",
-    "db:studio": "prisma studio"
+    "db:generate": "node ./scripts/run-with-root-env.mjs prisma generate",
+    "db:migrate": "node ./scripts/run-with-root-env.mjs prisma migrate deploy",
+    "db:migrate:dev": "node ./scripts/run-with-root-env.mjs prisma migrate dev",
+    "db:push": "node ./scripts/run-with-root-env.mjs prisma db push",
+    "db:seed": "node ./scripts/run-with-root-env.mjs node --import tsx src/seed.ts",
+    "db:studio": "node ./scripts/run-with-root-env.mjs prisma studio"
   },
   "prisma": {
-    "seed": "tsx src/seed.ts"
+    "seed": "node --import tsx src/seed.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.9.0"
