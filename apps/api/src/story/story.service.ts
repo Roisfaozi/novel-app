@@ -168,7 +168,10 @@ export class StoryService {
         actorUserId: currentUser.profile.userId,
         entityId: created.id,
         entityType: "story",
-        metadata: { slug: created.slug, publicationStatus: created.publicationStatus },
+        metadata: {
+          slug: created.slug,
+          publicationStatus: created.publicationStatus,
+        },
       });
 
       return created;
@@ -218,7 +221,10 @@ export class StoryService {
         actorUserId: currentUser.profile.userId,
         entityId: updated.id,
         entityType: "story",
-        metadata: { slug: updated.slug, publicationStatus: updated.publicationStatus },
+        metadata: {
+          slug: updated.slug,
+          publicationStatus: updated.publicationStatus,
+        },
       });
 
       return updated;
@@ -603,8 +609,9 @@ export class StoryService {
           include: {
             author: true,
             primaryGenre: true,
+            feedScore: true,
           },
-          orderBy: [{ lastChapterPublicAt: "desc" }, { updatedAt: "desc" }],
+          orderBy: [{ feedScore: { finalScore: "desc" } }, { lastChapterPublicAt: "desc" }],
           take: limit,
         },
       },
@@ -628,10 +635,19 @@ export class StoryService {
               include: {
                 author: true,
                 primaryGenre: true,
+                feedScore: true,
               },
             },
           },
-          orderBy: [{ storyId: "desc" }],
+          orderBy: [
+            {
+              story: {
+                feedScore: {
+                  finalScore: "desc",
+                },
+              },
+            },
+          ],
         },
       },
     });
@@ -652,8 +668,9 @@ export class StoryService {
       include: {
         author: true,
         primaryGenre: true,
+        feedScore: true,
       },
-      orderBy: [{ lastChapterPublicAt: "desc" }, { updatedAt: "desc" }],
+      orderBy: [{ feedScore: { finalScore: "desc" } }, { lastChapterPublicAt: "desc" }],
       take: limit,
     });
 
@@ -661,53 +678,71 @@ export class StoryService {
   }
 
   async searchStories(query: SearchStoriesQuery) {
+    // Calculate date range
+    const updatedSinceDate = query.updatedWithinDays
+      ? new Date(Date.now() - query.updatedWithinDays * 24 * 60 * 60 * 1000)
+      : undefined;
+
+    // Determine sort order
+    const orderByMap = {
+      relevance: [{ feedScore: { finalScore: "desc" } }, { lastChapterPublicAt: "desc" }],
+      trending: [{ feedScore: { engagementScore: "desc" } }, { feedScore: { finalScore: "desc" } }],
+      newest_update: [{ lastChapterPublicAt: "desc" }],
+      most_read: [{ feedScore: { engagementScore: "desc" } }],
+      completed: [{ storyStatus: "asc" }, { feedScore: { finalScore: "desc" } }],
+      updated: [{ feedScore: { finalScore: "desc" } }, { lastChapterPublicAt: "desc" }],
+    } as const;
+
+    const sortKey = (query.sort as keyof typeof orderByMap) || "trending";
+    const orderBy = orderByMap[sortKey] ?? orderByMap.trending;
+    const typedOrderBy = orderBy as Prisma.Enumerable<Prisma.StoryOrderByWithRelationInput>;
+
+    // Build where clause
+    const where: Prisma.StoryWhereInput = {
+      publicationStatus: "published",
+      deletedAt: null,
+      ...(query.language && { languageCode: query.language }),
+      ...(query.storyStatus && { storyStatus: query.storyStatus }),
+      ...(query.maturityRating && { maturityRating: query.maturityRating }),
+      ...(query.minChapterCount && {
+        publicChapters: { gte: query.minChapterCount },
+      }),
+      ...(updatedSinceDate && { updatedAt: { gte: updatedSinceDate } }),
+      ...(query.genre && { primaryGenre: { slug: query.genre } }),
+      ...(query.tag && {
+        storyTags: {
+          some: {
+            tag: { slug: query.tag },
+          },
+        },
+      }),
+    };
+
+    // Add containment search if query provided (basic text search)
+    if (query.query) {
+      where.AND = [
+        {
+          OR: [
+            { title: { contains: query.query, mode: "insensitive" } },
+            { description: { contains: query.query, mode: "insensitive" } },
+          ],
+        },
+      ];
+    }
+
+    // Pagination
+    const skip = query.page ? (query.page - 1) * query.limit : 0;
+
     const stories = await prisma.story.findMany({
-      where: {
-        publicationStatus: "published",
-        deletedAt: null,
-        languageCode: query.language,
-        storyStatus: query.storyStatus,
-        maturityRating: query.maturityRating,
-        publicChapters: query.minChapterCount ? { gte: query.minChapterCount } : undefined,
-        updatedAt: query.updatedWithinDays
-          ? {
-              gte: new Date(Date.now() - query.updatedWithinDays * 24 * 60 * 60 * 1000),
-            }
-          : undefined,
-        AND: query.query
-          ? [
-              {
-                OR: [
-                  { title: { contains: query.query, mode: "insensitive" } },
-                  { description: { contains: query.query, mode: "insensitive" } },
-                ],
-              },
-            ]
-          : undefined,
-        primaryGenre: query.genre
-          ? {
-              slug: query.genre,
-            }
-          : undefined,
-        storyTags: query.tag
-          ? {
-              some: {
-                tag: {
-                  slug: query.tag,
-                },
-              },
-            }
-          : undefined,
-      },
+      where,
       include: {
         author: true,
         primaryGenre: true,
         storyTags: { include: { tag: true } },
+        feedScore: true,
       },
-      orderBy:
-        query.sort === "newest"
-          ? [{ createdAt: "desc" }]
-          : [{ lastChapterPublicAt: "desc" }, { updatedAt: "desc" }],
+      orderBy: typedOrderBy,
+      skip,
       take: query.limit,
     });
 
@@ -1779,6 +1814,98 @@ export class StoryService {
         metadata: input.metadata ?? Prisma.JsonNull,
       },
     });
+  }
+
+  // Feed Score Calculation Job
+  async calculateFeedScores() {
+    const stories = await prisma.story.findMany({
+      where: { publicationStatus: "published", deletedAt: null },
+      include: {
+        metricDaily: true,
+        author: true,
+      },
+    });
+
+    const now = new Date();
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+    for (const story of stories) {
+      // Calculate Recency Score (0-1): based on last chapter published
+      const lastChapterAge = story.lastChapterPublicAt
+        ? (now.getTime() - story.lastChapterPublicAt.getTime()) / (30 * 24 * 60 * 60 * 1000)
+        : 999;
+      const recencyScore = Math.max(0, Math.min(1, 1 - lastChapterAge / 30));
+
+      // Calculate Engagement Score (0-1): based on recent daily metrics
+      const recentMetrics = story.metricDaily.filter(
+        (m) => new Date(m.metricDate) >= thirtyDaysAgo,
+      );
+      const totalViews = recentMetrics.reduce((sum, m) => sum + m.views, 0);
+      const totalLibraryAdds = recentMetrics.reduce((sum, m) => sum + m.libraryAdds, 0);
+      const totalFollows = recentMetrics.reduce((sum, m) => sum + m.follows, 0);
+      const totalCompletions = recentMetrics.reduce((sum, m) => sum + m.chapterCompletions, 0);
+
+      // Normalized engagement
+      const maxViews = 10000; // Normalize to 10k views as baseline
+      const engagementScore = Math.min(
+        1,
+        (totalViews + totalLibraryAdds * 10 + totalFollows * 50) / maxViews,
+      );
+
+      // Calculate Completion Score (0-1): percentage of chapters read to completion
+      const completionRatio = story.totalChapters > 0 ? totalCompletions / story.totalChapters : 0;
+      const completionScore = Math.min(1, completionRatio);
+
+      // Calculate Subscriber Conversion Score (0-1): based on monetization conversions
+      const conversionMetrics = recentMetrics.reduce((sum, m) => sum + m.authorPassConversions, 0);
+      const subscriberConversionScore = Math.min(1, conversionMetrics / 100);
+
+      // Calculate Author Consistency Score (0-1): based on update frequency
+      const updateFrequency = recentMetrics.length > 0 ? recentMetrics.length / 30 : 0;
+      const authorConsistencyScore = Math.min(1, updateFrequency);
+
+      // Genre Match Base Score (0-1): simplified genre boost
+      const genreMatchBaseScore = 0.5; // Will be personalized in advanced features
+
+      // Calculate Final Score (0-100): weighted combination
+      const finalScore = Math.min(
+        100,
+        recencyScore * 15 +
+          engagementScore * 30 +
+          completionScore * 15 +
+          subscriberConversionScore * 10 +
+          authorConsistencyScore * 15 +
+          genreMatchBaseScore * 15,
+      );
+
+      // Upsert or create feed score
+      await prisma.storyFeedScore.upsert({
+        where: { storyId: story.id },
+        update: {
+          recencyScore: new Prisma.Decimal(recencyScore),
+          engagementScore: new Prisma.Decimal(engagementScore),
+          completionScore: new Prisma.Decimal(completionScore),
+          subscriberConversionScore: new Prisma.Decimal(subscriberConversionScore),
+          authorConsistencyScore: new Prisma.Decimal(authorConsistencyScore),
+          genreMatchBaseScore: new Prisma.Decimal(genreMatchBaseScore),
+          finalScore: new Prisma.Decimal(finalScore),
+          calculatedAt: now,
+        },
+        create: {
+          storyId: story.id,
+          recencyScore: new Prisma.Decimal(recencyScore),
+          engagementScore: new Prisma.Decimal(engagementScore),
+          completionScore: new Prisma.Decimal(completionScore),
+          subscriberConversionScore: new Prisma.Decimal(subscriberConversionScore),
+          authorConsistencyScore: new Prisma.Decimal(authorConsistencyScore),
+          genreMatchBaseScore: new Prisma.Decimal(genreMatchBaseScore),
+          finalScore: new Prisma.Decimal(finalScore),
+          calculatedAt: now,
+        },
+      });
+    }
+
+    return { calculated: stories.length };
   }
 }
 
