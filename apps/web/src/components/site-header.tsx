@@ -6,6 +6,7 @@ import Link from "next/link";
 export async function SiteHeader() {
   const currentUser = await getCurrentUserFromHeaders(await headers());
   const isAuthor = currentUser?.profile.role === "author";
+  const isAdmin = currentUser?.profile.role === "admin";
 
   return (
     <header className="border-b border-hairline-soft bg-canvas">
@@ -31,6 +32,11 @@ export async function SiteHeader() {
               <Link href="/continue-reading" className="transition-colors hover:text-ink">
                 Continue Reading
               </Link>
+              {isAdmin ? (
+                <Link href="/admin" className="transition-colors hover:text-ink">
+                  Admin
+                </Link>
+              ) : null}
               <Link
                 href={isAuthor ? "/dashboard" : "/dashboard/onboarding"}
                 className="transition-colors hover:text-ink"
@@ -43,8 +49,8 @@ export async function SiteHeader() {
         <div className="flex items-center gap-3">
           {currentUser ? (
             <Button asChild variant="secondary">
-              <Link href={isAuthor ? "/dashboard" : "/library"}>
-                {isAuthor ? "Dashboard" : "My Library"}
+              <Link href={isAdmin ? "/admin" : isAuthor ? "/dashboard" : "/library"}>
+                {isAdmin ? "Admin" : isAuthor ? "Dashboard" : "My Library"}
               </Link>
             </Button>
           ) : (
