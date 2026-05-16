@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export * from "./rate-limit";
+
 export const envSchema = z.object({
   // Database
   DATABASE_URL: z.string().url(),
@@ -12,6 +14,7 @@ export const envSchema = z.object({
   // App URLs
   WEB_APP_URL: z.string().url(),
   API_BASE_URL: z.string().url(),
+  CORS_ALLOWED_ORIGINS: z.string().default("http://localhost:3000"),
 
   // Google OAuth (optional)
   GOOGLE_CLIENT_ID: z.string().optional(),
@@ -56,6 +59,16 @@ export const envSchema = z.object({
 
   // Error tracking
   SENTRY_DSN: z.string().optional(),
+
+  // Rate limiting
+  RATE_LIMIT_AUTH_WINDOW_MS: z.coerce.number().int().min(1000).default(60_000),
+  RATE_LIMIT_AUTH_MAX: z.coerce.number().int().min(1).default(10),
+  RATE_LIMIT_PUBLISH_WINDOW_MS: z.coerce.number().int().min(1000).default(60_000),
+  RATE_LIMIT_PUBLISH_MAX: z.coerce.number().int().min(1).default(20),
+  RATE_LIMIT_UPLOAD_WINDOW_MS: z.coerce.number().int().min(1000).default(300_000),
+  RATE_LIMIT_UPLOAD_MAX: z.coerce.number().int().min(1).default(10),
+  RATE_LIMIT_SEARCH_WINDOW_MS: z.coerce.number().int().min(1000).default(60_000),
+  RATE_LIMIT_SEARCH_MAX: z.coerce.number().int().min(1).default(30),
 
   // Node
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),

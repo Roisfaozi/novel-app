@@ -51,4 +51,5 @@ export function createLogger(options: CreateLoggerOptions): pino.Logger {
 export const logger = createLogger({ service: "app" });
 
 export type Logger = pino.Logger;
+export * from "./error-tracker";
 export { pino };
