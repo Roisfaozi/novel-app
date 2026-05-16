@@ -1,18 +1,41 @@
+import { getEnv } from "@app/config";
 import { createLogger } from "@app/logger";
+import { runStoryMaintenanceCycle } from "./jobs/story-jobs";
 
+const env = getEnv();
 const logger = createLogger({ service: "worker" });
+const pollIntervalMinutes = env.WORKER_POLL_INTERVAL_MINUTES ?? 10;
+const pollIntervalMs = pollIntervalMinutes * 60 * 1000;
 
-async function main() {
-  logger.info("Worker started — scheduled jobs will be implemented in Phase 9");
+let cycleRunning = false;
 
-  // Placeholder: in Phase 9, this will run on a cron schedule
-  // - Promote scheduled chapters to early_access
-  // - Promote early_access/scheduled chapters to public
-  // - Update story counters
-  // - Refresh feed scores
+async function runCycle() {
+  if (cycleRunning) {
+    logger.warn("Skipping worker cycle because the previous run is still active");
+    return;
+  }
+
+  cycleRunning = true;
+
+  try {
+    logger.info({ pollIntervalMinutes }, "Starting worker cycle");
+    await runStoryMaintenanceCycle(logger);
+  } catch (error) {
+    logger.error({ error }, "Worker cycle failed");
+  } finally {
+    cycleRunning = false;
+  }
 }
 
-main().catch((err) => {
-  console.error("Worker failed:", err);
+async function main() {
+  logger.info({ pollIntervalMinutes }, "Worker started");
+
+  await runCycle();
+  const timer = setInterval(() => void runCycle(), pollIntervalMs);
+  timer.unref?.();
+}
+
+main().catch((error) => {
+  logger.error({ error }, "Worker process failed");
   process.exit(1);
 });

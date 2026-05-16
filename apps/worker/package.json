@@ -11,6 +11,7 @@
   "dependencies": {
     "@app/config": "workspace:*",
     "@app/contracts": "workspace:*",
+    "@app/database": "workspace:*",
     "@app/logger": "workspace:*"
   },
   "devDependencies": {

@@ -11,5 +11,10 @@
       "@app/database": ["../../packages/database/src"]
     }
   },
-  "include": ["src", "../../packages/logger/src/**/*"]
+  "include": [
+    "src",
+    "../../packages/config/src/**/*",
+    "../../packages/logger/src/**/*",
+    "../../packages/database/src/**/*"
+  ]
 }
