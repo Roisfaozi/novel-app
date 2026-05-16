@@ -82,3 +82,11 @@ a {
 .chapter-prose em {
   font-style: italic;
 }
+
+.chapter-editor-content p.is-editor-empty:first-child::before {
+  color: var(--color-muted-soft);
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
