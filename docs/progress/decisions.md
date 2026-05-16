@@ -26,3 +26,5 @@
 | 2026-05-16 | Keep the TipTap chapter editor in a client-only component imported from server routes | Preserves App Router server pages while isolating editor bundle cost and browser-only APIs to create and edit screens |
 | 2026-05-16 | Read Phase 6 dashboard data through server-only helpers that forward request cookies | Keeps author authorization server-side while letting Next dashboard routes call the Nest author APIs safely |
 | 2026-05-16 | Keep fixture fallback for Phase 6 author reads while wiring live mutations | The dashboard stays reviewable when local API or database services are unavailable, but real forms can still target the author APIs |
+| 2026-05-16 | Resolve Phase 7 reader actions by public slugs instead of exposing internal UUIDs in public pages | Story, author, and chapter pages can stay fixture-backed while authenticated reader actions still target stable server-side lookups |
+| 2026-05-16 | Track reader progress from a lightweight client-side scroll tracker with authenticated API writes | Satisfies MVP continue-reading and completion requirements without moving business logic into React components |

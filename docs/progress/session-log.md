@@ -357,3 +357,34 @@
 - ✅ Chapter create, edit, publish, archive, and scheduling routes can submit live author chapter mutations
 - ⚠️ Dashboard overview analytics and monetization are still fixture-backed
 - ⚠️ End-to-end runtime verification still depends on local PostgreSQL and Cloudinary availability
+
+## Session 12 — 2026-05-16
+
+**Agent:** AI coding agent
+**Phase:** 7 — Reader Features
+
+### Completed
+
+- Added reader API routes for library, continue-reading, story follow, author follow, and chapter progress updates
+- Added reader library and continue-reading pages in `apps/web`
+- Added save-to-library and follow toggles to the public story and author pages
+- Added a lightweight chapter progress tracker that persists progress and completion to the authenticated reader APIs
+- Updated the site header so signed-in readers can jump directly to library and continue-reading routes
+
+### Validation Results
+
+- `pnpm lint`: ✅ pass
+- `pnpm build`: ✅ pass
+- `pnpm typecheck`: ✅ pass after rerunning once build regenerated `.next/types`
+
+### Key Decisions
+
+- Resolve public reader actions by author/story/chapter slugs so public pages do not need internal UUIDs
+- Keep reader progress tracking lightweight and client-side while the server remains the authority for persistence and metrics
+
+### Acceptance Snapshot
+
+- ✅ Readers can save and remove stories through authenticated library actions
+- ✅ Reader progress writes create continue-reading entries and completion updates
+- ✅ Story and author follow toggles now persist through server-side APIs
+- ⚠️ Runtime walkthrough for reader flows still depends on local PostgreSQL availability

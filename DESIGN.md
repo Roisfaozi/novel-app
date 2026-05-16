@@ -310,6 +310,8 @@ Avatar photos use `{rounded.full}` (perfect circles) at 36px or 40px. Product UI
 |---|---|---|
 | Author dashboard shell | `src/components/dashboard-shell.tsx` | ✅ done |
 | Restricted chapter editor | `src/components/chapter-editor.tsx` | ✅ done |
+| Reader progress tracker | `src/components/reading-progress-tracker.tsx` | ✅ done |
+| Reader save/follow toggles | `src/components/reader-library-toggle.tsx`, `src/components/reader-follow-toggle.tsx` | ✅ done |
 
 ### Token Mapping (TailwindCSS v4 `@theme`)
 

@@ -59,10 +59,10 @@
 | P6-003 | Author Dashboard | Chapter editor (TipTap) | needs_review | agent | Editor now saves drafts and supports publish archive and scheduling actions | 2026-05-16 |
 | P6-004 | Author Dashboard | Analytics page | needs_review | agent | Analytics dashboard renders fixture metrics and story health summaries | 2026-05-16 |
 | P6-005 | Author Dashboard | Monetization placeholder | needs_review | agent | Disabled monetization dashboard is present with coming soon messaging | 2026-05-16 |
-| P7-001 | Reader Features | Library page | not_started | — | — | — |
-| P7-002 | Reader Features | Reading progress | not_started | — | — | — |
-| P7-003 | Reader Features | Continue-reading | not_started | — | — | — |
-| P7-004 | Reader Features | Follow system | not_started | — | — | — |
+| P7-001 | Reader Features | Library page | needs_review | agent | Reader library page now lists saved stories with resume and remove actions | 2026-05-16 |
+| P7-002 | Reader Features | Reading progress | needs_review | agent | Chapter pages now sync progress and completion to reader APIs | 2026-05-16 |
+| P7-003 | Reader Features | Continue-reading | needs_review | agent | Continue-reading page now lists the latest chapter touched per story | 2026-05-16 |
+| P7-004 | Reader Features | Follow system | needs_review | agent | Story and author follow toggles now call authenticated reader APIs | 2026-05-16 |
 | P8-001 | Discovery | Full-text search | not_started | — | — | — |
 | P8-002 | Discovery | Feed scoring job | not_started | — | — | — |
 | P8-003 | Discovery | Advanced filters | not_started | — | — | — |

@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Phase 6 author dashboard now reads and mutates author onboarding, story, and chapter data through the live API with fixture fallback still covering overview analytics and any offline local runs.
+Phase 7 reader features now cover library, continue-reading, follow toggles, and reading-progress writes, while Phase 6 still has fixture-backed overview analytics and Phase 3/4 runtime verification is still pending.
 
 ## Completed since last handoff
 
@@ -26,10 +26,13 @@ Phase 6 author dashboard now reads and mutates author onboarding, story, and cha
 - Added server-only author dashboard API helpers that forward request cookies to the Nest author routes
 - Connected author onboarding plus story create/edit pages to live author APIs with graceful fixture fallback for reads
 - Connected chapter list, create, edit, publish, archive, and schedule screens to the Phase 4 author APIs
+- Added authenticated reader API endpoints for library, continue-reading, follows, and reading progress updates
+- Added reader-facing web helpers plus `/library` and `/continue-reading` pages in `apps/web`
+- Added save-to-library, follow, and progress tracker components to public story, author, and chapter routes
 
 ## In progress
 
-- Phase 6 acceptance verification plus replacement of the remaining dashboard overview and analytics fixtures with live data
+- Phase 7 acceptance verification plus replacement of the remaining dashboard overview and analytics fixtures with live data
 
 ## Blocked
 
@@ -45,7 +48,7 @@ Phase 6 author dashboard now reads and mutates author onboarding, story, and cha
 ## Next recommended actions
 
 1. Start Docker services and rerun `pnpm db:migrate` plus `pnpm db:seed`
-2. Exercise author profile, story, chapter, and locked chapter flows against the seeded database
+2. Exercise author profile, story, chapter, library, follow, and continue-reading flows against the seeded database
 3. Replace Phase 6 dashboard overview and analytics fixtures with live metrics or safe empty states
 4. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover`
 5. Re-run the validation suite in the local terminal before release signoff if any Node-version doubt remains
@@ -63,6 +66,8 @@ Phase 6 author dashboard now reads and mutates author onboarding, story, and cha
 - Phase 6 dashboard route build: ✅ dashboard overview, onboarding, stories, chapters, analytics, and monetization routes compile successfully
 - Phase 6 chapter editor build: ✅ create and edit chapter routes compile with the restricted TipTap editor
 - Phase 6 author API integration: ✅ onboarding, story forms, chapter forms, and schedule page build against live API helpers
+- Phase 7 reader pages: ✅ library and continue-reading routes compile with authenticated server-side data helpers
+- Phase 7 reader actions: ✅ save/remove library, story follow, author follow, and chapter progress APIs compile
 - Phase 4 API acceptance walkthrough: ⚪ not exercised end to end yet
 - Phase 3 live upload verification: ⚪ blocked by missing Cloudinary credentials
 - Node-version note: the local terminal now reports `v24.14.0`, while the agent tool shell may still emit a stale `v20.11.1` engine warning for `pnpm`
