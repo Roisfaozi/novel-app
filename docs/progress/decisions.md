@@ -40,3 +40,6 @@
 | 2026-05-17 | Add root-context Dockerfiles for API and worker first | Keeps shared workspace packages available during container builds without introducing deploy-specific packaging yet |
 | 2026-05-17 | Convert API and worker images to multi-stage Docker builds | Reduces runtime image scope to production dependencies plus compiled artifacts while preserving monorepo builds |
 | 2026-05-17 | Start the API through a small production bootstrap script | The compiled Nest app still imports `@app/*` workspace packages, so local runtime needs alias resolution pointed at `apps/api/dist/packages/*` |
+| 2026-05-17 | Start the worker through a small production bootstrap script and update its Docker entrypoint | The real Phase 9 worker runs from `dist/apps/worker/src/main.js`, while the old `dist/main.js` output is only a stale placeholder |
+| 2026-05-17 | Split `createLogger` out of the logger barrel export | Prevents compiled ESM runtime cycles between `index` and `error-tracker` when API or worker boot shared logging from built artifacts |
+| 2026-05-17 | Serve author overview and analytics from live author metric snapshots with fixture fallback | Removes the last Phase 6 fixture-only blocker while keeping the dashboard reviewable when local API or database services are unavailable |

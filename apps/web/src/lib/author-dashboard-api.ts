@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import {
   type DashboardChapterSummary,
   type DashboardStoryDetail,
+  dashboardAnalytics,
   dashboardStories,
   getDashboardChapter,
   getDashboardStory,
@@ -48,6 +49,22 @@ export interface MonetizationConfigRecord {
   status: string;
   stripeEnabled: boolean;
   supportedCountries: string[];
+}
+
+export interface DashboardOverviewSnapshot {
+  displayName: string;
+  follows: number;
+  storiesCount: number;
+  totalViews: number;
+  uniqueReaders: number;
+}
+
+export interface DashboardAnalyticsSnapshot {
+  chapterCompletions: number;
+  follows: number;
+  libraryAdds: number;
+  uniqueReaders: number;
+  views: number;
 }
 
 interface ApiGenreRecord {
@@ -103,6 +120,22 @@ interface ApiMonetizationConfigRecord {
   status: string;
   stripeEnabled: boolean;
   supportedCountries: string[];
+}
+
+interface ApiDashboardOverviewSnapshot {
+  displayName: string;
+  follows: number;
+  storiesCount: number;
+  totalViews: number;
+  uniqueReaders: number;
+}
+
+interface ApiDashboardAnalyticsSnapshot {
+  chapterCompletions: number;
+  follows: number;
+  libraryAdds: number;
+  uniqueReaders: number;
+  views: number;
 }
 
 const env = getEnvSafe();
@@ -210,6 +243,52 @@ export async function getMonetizationSnapshot(): Promise<{
         supportedCountries: [],
       },
       plan: null,
+    };
+  }
+}
+
+export async function getDashboardOverviewSnapshot(): Promise<{
+  overview: DashboardOverviewSnapshot;
+  stories: StoryEditorRecord[];
+}> {
+  try {
+    const response = await apiFetch<{
+      overview: ApiDashboardOverviewSnapshot;
+      stories: ApiStoryRecord[];
+    }>("/author/dashboard");
+
+    return {
+      overview: response.overview,
+      stories: response.stories.map(mapApiStoryToDashboardStory),
+    };
+  } catch {
+    return {
+      overview: {
+        displayName: "Author",
+        follows: 842,
+        storiesCount: dashboardStories.length,
+        totalViews: 18_400,
+        uniqueReaders: 6_200,
+      },
+      stories: dashboardStories,
+    };
+  }
+}
+
+export async function getDashboardAnalyticsSnapshot(): Promise<DashboardAnalyticsSnapshot> {
+  try {
+    const response = await apiFetch<{ analytics: ApiDashboardAnalyticsSnapshot }>(
+      "/author/analytics",
+    );
+
+    return response.analytics;
+  } catch {
+    return {
+      chapterCompletions: parseCompactMetric(dashboardAnalytics.chapterCompletions),
+      follows: parseCompactMetric(dashboardAnalytics.follows),
+      libraryAdds: parseCompactMetric(dashboardAnalytics.libraryAdds),
+      uniqueReaders: parseCompactMetric(dashboardAnalytics.uniqueReaders),
+      views: parseCompactMetric(dashboardAnalytics.totalViews),
     };
   }
 }
@@ -379,4 +458,23 @@ function humanizeStoryStatus(status: string) {
 
 function humanizeChapterStatus(status: string) {
   return status.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function parseCompactMetric(value: string) {
+  const normalized = value.trim().toLowerCase().replace(/,/g, "");
+  const numeric = Number.parseFloat(normalized);
+
+  if (Number.isNaN(numeric)) {
+    return 0;
+  }
+
+  if (normalized.endsWith("k")) {
+    return Math.round(numeric * 1_000);
+  }
+
+  if (normalized.endsWith("m")) {
+    return Math.round(numeric * 1_000_000);
+  }
+
+  return Math.round(numeric);
 }

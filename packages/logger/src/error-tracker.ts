@@ -1,4 +1,4 @@
-import { createLogger } from "./index";
+import { createLogger } from "./create-logger";
 
 export interface ErrorTrackerContext {
   method?: string;

@@ -57,7 +57,7 @@
 | P6-001  | Author Dashboard | Author onboarding                | needs_review | agent | Onboarding now creates and updates author profiles against the live API               | 2026-05-16   |
 | P6-002  | Author Dashboard | Story management                 | needs_review | agent | Story and chapter dashboards read author APIs with fixture fallback                   | 2026-05-16   |
 | P6-003  | Author Dashboard | Chapter editor (TipTap)          | needs_review | agent | Editor now saves drafts and supports publish archive and scheduling actions           | 2026-05-16   |
-| P6-004  | Author Dashboard | Analytics page                   | needs_review | agent | Analytics dashboard renders fixture metrics and story health summaries                | 2026-05-16   |
+| P6-004  | Author Dashboard | Analytics page                   | needs_review | agent | Overview and analytics now read live author metrics with fixture fallback             | 2026-05-17   |
 | P6-005  | Author Dashboard | Monetization placeholder         | needs_review | agent | Disabled monetization dashboard is present with coming soon messaging                 | 2026-05-16   |
 | P7-001  | Reader Features  | Library page                     | needs_review | agent | Reader library page now lists saved stories with resume and remove actions            | 2026-05-16   |
 | P7-002  | Reader Features  | Reading progress                 | needs_review | agent | Chapter pages now sync progress and completion to reader APIs                         | 2026-05-16   |
@@ -87,6 +87,6 @@
 | P12-005 | QA/Launch        | Unit tests                       | needs_review | agent | Node 24 unit tests now cover rate limiting, chapter access, slug and HTML utils, and worker scheduling | 2026-05-17   |
 | P12-006 | QA/Launch        | Integration tests                | not_started  | —     | —                                                                                     | —            |
 | P12-007 | QA/Launch        | E2E tests                        | not_started  | —     | —                                                                                     | —            |
-| P12-008 | QA/Launch        | Dockerfiles                      | needs_review | agent | Dockerfiles are multi-stage and local API runtime now boots compiled workspace artifacts | 2026-05-17   |
-| P12-009 | QA/Launch        | Error handling and logs          | needs_review | agent | API exceptions now return consistent JSON with request IDs and structured logs        | 2026-05-17   |
+| P12-008 | QA/Launch        | Dockerfiles                      | needs_review | agent | Dockerfiles are multi-stage and API plus worker now boot compiled workspace artifacts | 2026-05-17   |
+| P12-009 | QA/Launch        | Error handling and logs          | needs_review | agent | API errors use request IDs and shared logger runtime no longer fails on circular imports | 2026-05-17   |
 | P12-010 | QA/Launch        | Error tracking hooks             | needs_review | agent | Shared error-tracking hook now captures API exceptions with optional SENTRY_DSN context | 2026-05-17   |

@@ -586,3 +586,95 @@
 - ✅ The API package now reaches the compiled entrypoint with local `@app/*` runtime resolution aligned to built artifacts
 - ✅ Phase 12 container and runtime docs now match the actual API production entrypoint
 - ⚠️ End-to-end API startup still depends on environment variables and local PostgreSQL availability
+
+## Session 19 — 2026-05-17
+
+**Agent:** AI coding agent
+**Phase:** 12 — Worker Runtime Packaging Follow-up
+
+### Completed
+
+- Added `apps/worker/scripts/start-prod.cjs` so local worker runs resolve compiled `@app/*` workspace artifacts from `apps/worker/dist/packages`
+- Corrected `apps/worker/package.json` production start scripts to use the bootstrap instead of the stale `dist/main.js` placeholder
+- Updated `apps/worker/Dockerfile` to boot from `dist/apps/worker/src/main.js`, which is the real Phase 9 worker entrypoint
+- Updated README and progress docs to reflect the worker runtime entry strategy
+
+### Validation Results
+
+- `pnpm test`: ✅ pass
+- `pnpm lint`: ✅ pass
+- `pnpm build`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+- `pnpm --filter @app/worker start`: ✅ no longer fails on the stale placeholder or unresolved `@app/*` imports
+
+### Key Decisions
+
+- Start the built worker through a tiny bootstrap resolver locally, but point the container directly at the compiled Phase 9 worker entrypoint
+
+### Acceptance Snapshot
+
+- ✅ The worker package now reaches the compiled Phase 9 entrypoint with local `@app/*` runtime resolution aligned to built artifacts
+- ✅ Worker container docs and Dockerfile now match the actual compiled worker entrypoint
+- ⚠️ End-to-end worker startup still depends on environment variables and local PostgreSQL availability
+
+## Session 20 — 2026-05-17
+
+**Agent:** AI coding agent
+**Phase:** 12 — Shared Logger Runtime Fix
+
+### Completed
+
+- Split `createLogger` into its own shared module so `packages/logger` no longer forms a circular runtime dependency with `error-tracker`
+- Added `type: module` to `apps/worker/package.json` so the compiled worker entrypoint runs without the earlier module-typeless warning
+- Revalidated the API and worker production bootstrap paths after the logger fix
+- Updated progress docs to reflect the shared runtime fix and the verified startup state
+
+### Validation Results
+
+- `pnpm test`: ✅ pass
+- `pnpm lint`: ✅ pass
+- `pnpm build`: ✅ pass
+- `pnpm typecheck`: ✅ pass after rerunning once more after Next regenerated `.next/types`
+- `pnpm --filter @app/api start:prod`: ✅ runtime now reaches shared env validation with the logger fix in place
+- `pnpm --filter @app/worker start`: ✅ runtime now reaches shared env validation with the logger fix in place
+
+### Key Decisions
+
+- Keep the logger barrel as a thin export surface and move the factory implementation into a separate module so built runtimes stay acyclic
+
+### Acceptance Snapshot
+
+- ✅ Shared logging no longer blocks built API or worker startup before env validation
+- ✅ Local production boot verification now covers both compiled app entrypoints and compiled shared logging
+- ⚠️ Full runtime walkthrough still depends on real env values and local PostgreSQL availability
+
+## Session 21 — 2026-05-17
+
+**Agent:** AI coding agent
+**Phase:** 6 and 12 — Live Dashboard Metrics Follow-up
+
+### Completed
+
+- Added live author dashboard and analytics snapshot endpoints under the author API
+- Wired `/dashboard` and `/dashboard/analytics` to server-side API helpers that read live story and metric totals with fixture fallback
+- Removed the last fixture-only blocker from the Phase 6 overview and analytics surfaces without making the dashboard brittle during local offline review
+- Updated progress docs to reflect that the remaining Phase 6 blocker is no longer the dashboard metrics layer
+
+### Validation Results
+
+- `pnpm lint`: ✅ pass
+- `pnpm test`: ✅ pass
+- `pnpm build`: ✅ pass
+- `pnpm typecheck`: ✅ pass after rerunning once more after Next regenerated `.next/types`
+- `pnpm --filter @app/api start:prod`: ✅ runtime still reaches shared env validation after the dashboard snapshot additions
+- `pnpm --filter @app/worker start`: ✅ runtime still reaches shared env validation after the dashboard snapshot additions
+
+### Key Decisions
+
+- Use existing `story_metric_daily` totals for the MVP dashboard instead of inventing a separate analytics projection, and keep fixture fallback only for offline review resilience
+
+### Acceptance Snapshot
+
+- ✅ Phase 6 overview and analytics now use live author metrics when the API and database are available
+- ✅ The last major frontend fixture blocker is reduced to graceful fallback behavior rather than fixture-only rendering
+- ⚠️ Full acceptance across phases still depends on PostgreSQL-backed walkthroughs plus integration and E2E coverage

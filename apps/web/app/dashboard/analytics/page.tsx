@@ -1,13 +1,14 @@
 import { DashboardShell } from "@/components/dashboard-shell";
-import { dashboardAnalytics } from "@/lib/author-dashboard-content";
+import { getDashboardAnalyticsSnapshot } from "@/lib/author-dashboard-api";
 
-export default function DashboardAnalyticsPage() {
+export default async function DashboardAnalyticsPage() {
+  const analytics = await getDashboardAnalyticsSnapshot();
   const metrics = [
-    ["Views", dashboardAnalytics.totalViews],
-    ["Unique readers", dashboardAnalytics.uniqueReaders],
-    ["Library adds", dashboardAnalytics.libraryAdds],
-    ["Follows", dashboardAnalytics.follows],
-    ["Completions", dashboardAnalytics.chapterCompletions],
+    ["Views", formatMetric(analytics.views)],
+    ["Unique readers", formatMetric(analytics.uniqueReaders)],
+    ["Library adds", formatMetric(analytics.libraryAdds)],
+    ["Follows", formatMetric(analytics.follows)],
+    ["Completions", formatMetric(analytics.chapterCompletions)],
   ] as const;
 
   return (
@@ -28,10 +29,17 @@ export default function DashboardAnalyticsPage() {
         ))}
       </div>
       <div className="rounded-xl border border-hairline bg-surface-card p-8 text-base leading-7 text-body">
-        Analytics remain intentionally simple in the MVP: story views, followers, library adds, and
-        completion trends. More granular chapter performance and conversion panels will plug into
-        batch-calculated metrics later.
+        Analytics stay intentionally simple in the MVP: story views, followers, library adds, and
+        completion trends are pulled from daily story metrics. More granular chapter performance and
+        conversion panels can layer on top later.
       </div>
     </DashboardShell>
   );
+}
+
+function formatMetric(value: number) {
+  return new Intl.NumberFormat("en", {
+    notation: value >= 1000 ? "compact" : "standard",
+    maximumFractionDigits: value >= 1000 ? 1 : 0,
+  }).format(value);
 }

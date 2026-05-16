@@ -2,10 +2,12 @@
   "name": "@app/worker",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "tsx --watch src/main.ts",
     "build": "tsc",
-    "start": "node dist/main.js",
+    "start": "node scripts/start-prod.cjs",
+    "start:prod": "node scripts/start-prod.cjs",
     "test": "node --test --experimental-strip-types test/**/*.test.ts",
     "typecheck": "tsc --noEmit"
   },

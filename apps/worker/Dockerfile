@@ -35,4 +35,4 @@ COPY --from=builder /app/apps/worker/dist/packages/contracts/src/ ./node_modules
 COPY --from=builder /app/apps/worker/dist/packages/database/src/ ./node_modules/@app/database/
 COPY --from=builder /app/apps/worker/dist/packages/logger/src/ ./node_modules/@app/logger/
 
-CMD ["node", "dist/main.js"]
+CMD ["node", "dist/apps/worker/src/main.js"]

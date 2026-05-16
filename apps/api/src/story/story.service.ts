@@ -138,6 +138,32 @@ export class StoryService {
     return { stories };
   }
 
+  async getAuthorDashboardSnapshot(currentUser: CurrentUserContext) {
+    const authorProfile = await this.requireAuthorProfile(currentUser.profile.userId);
+    const [storiesResponse, metrics] = await Promise.all([
+      this.listAuthorStories(currentUser),
+      this.getAuthorMetricTotals(authorProfile.id),
+    ]);
+
+    return {
+      overview: {
+        displayName: currentUser.profile.displayName,
+        storiesCount: storiesResponse.stories.length,
+        totalViews: metrics.views,
+        uniqueReaders: metrics.uniqueReaders,
+        follows: metrics.follows,
+      },
+      stories: storiesResponse.stories,
+    };
+  }
+
+  async getAuthorAnalyticsSnapshot(currentUser: CurrentUserContext) {
+    const authorProfile = await this.requireAuthorProfile(currentUser.profile.userId);
+    const metrics = await this.getAuthorMetricTotals(authorProfile.id);
+
+    return { analytics: metrics };
+  }
+
   async createStory(currentUser: CurrentUserContext, input: StoryInput) {
     const authorProfile = await this.requireAuthorProfile(currentUser.profile.userId);
     const slug = resolveStorySlug(input);
@@ -1888,6 +1914,31 @@ export class StoryService {
     }
 
     return { calculated: stories.length };
+  }
+
+  private async getAuthorMetricTotals(authorId: string) {
+    const metrics = await prisma.storyMetricDaily.aggregate({
+      where: {
+        story: {
+          authorId,
+        },
+      },
+      _sum: {
+        chapterCompletions: true,
+        follows: true,
+        libraryAdds: true,
+        uniqueReaders: true,
+        views: true,
+      },
+    });
+
+    return {
+      chapterCompletions: metrics._sum.chapterCompletions ?? 0,
+      follows: metrics._sum.follows ?? 0,
+      libraryAdds: metrics._sum.libraryAdds ?? 0,
+      uniqueReaders: metrics._sum.uniqueReaders ?? 0,
+      views: metrics._sum.views ?? 0,
+    };
   }
 }
 

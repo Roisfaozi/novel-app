@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { LogoutButton } from "@/components/logout-button";
-import { dashboardAnalytics, dashboardStories } from "@/lib/author-dashboard-content";
+import { getDashboardOverviewSnapshot } from "@/lib/author-dashboard-api";
 
 export default async function DashboardPage() {
   const currentUser = await getCurrentUserFromHeaders(await headers());
@@ -17,6 +17,8 @@ export default async function DashboardPage() {
     redirect("/auth/login");
   }
 
+  const { overview, stories } = await getDashboardOverviewSnapshot();
+
   return (
     <DashboardShell
       currentPath="/dashboard"
@@ -24,11 +26,14 @@ export default async function DashboardPage() {
       title="Author overview"
     >
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-        <StatCard label="Display name" value={currentUser.profile.displayName} />
-        <StatCard label="Stories" value={String(dashboardStories.length)} />
-        <StatCard label="Views" value={dashboardAnalytics.totalViews} />
-        <StatCard label="Readers" value={dashboardAnalytics.uniqueReaders} />
-        <StatCard label="Follows" value={dashboardAnalytics.follows} />
+        <StatCard
+          label="Display name"
+          value={overview.displayName || currentUser.profile.displayName}
+        />
+        <StatCard label="Stories" value={String(overview.storiesCount)} />
+        <StatCard label="Views" value={formatMetric(overview.totalViews)} />
+        <StatCard label="Readers" value={formatMetric(overview.uniqueReaders)} />
+        <StatCard label="Follows" value={formatMetric(overview.follows)} />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
@@ -37,7 +42,7 @@ export default async function DashboardPage() {
             <CardTitle className="text-2xl">Story health</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {dashboardStories.map((story) => (
+            {stories.map((story) => (
               <div
                 key={story.id}
                 className="flex flex-col gap-3 rounded-lg border border-hairline bg-surface-card p-5 md:flex-row md:items-center md:justify-between"
@@ -73,6 +78,13 @@ export default async function DashboardPage() {
       </div>
     </DashboardShell>
   );
+}
+
+function formatMetric(value: number) {
+  return new Intl.NumberFormat("en", {
+    notation: value >= 1000 ? "compact" : "standard",
+    maximumFractionDigits: value >= 1000 ? 1 : 0,
+  }).format(value);
 }
 
 function StatCard({ label, value }: { label: string; value: string }) {

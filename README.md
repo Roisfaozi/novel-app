@@ -123,6 +123,11 @@ Both images now use multi-stage builds:
 - `builder` performs the full workspace build
 - `runner` copies only production dependencies plus compiled outputs
 
+Runtime entrypoints:
+- API local production bootstrap: `apps/api/scripts/start-prod.cjs`
+- Worker local production bootstrap: `apps/worker/scripts/start-prod.cjs`
+- Worker container entrypoint: `dist/apps/worker/src/main.js`
+
 Build commands:
 
 ```bash

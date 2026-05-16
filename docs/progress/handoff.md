@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Phase 12 hardening now includes rate limiting, stricter CORS/security headers, request IDs, structured API exception handling, optional error-tracking hooks, first-pass unit tests, and API/worker Dockerfiles. Remaining work is runtime verification against PostgreSQL, integration/E2E coverage, container build verification, and the last Phase 6 analytics fixtures.
+Phase 12 hardening now includes rate limiting, stricter CORS/security headers, request IDs, structured API exception handling, optional error-tracking hooks, first-pass unit tests, and API/worker Dockerfiles. Remaining work is runtime verification against PostgreSQL, integration/E2E coverage, and container build verification.
 
 ## Completed since last handoff
 
@@ -48,12 +48,16 @@ Phase 12 hardening now includes rate limiting, stricter CORS/security headers, r
 - Added Node 24 unit tests for limiter cleanup, chapter access rules, story sanitization/slug utilities, and worker release/feed score helpers
 - Added root-context multi-stage Dockerfiles for the API and worker plus `.dockerignore` and README container usage notes
 - Corrected `@app/api` runtime boot with a production bootstrap script that resolves compiled `@app/*` workspace artifacts from `apps/api/dist`
+- Corrected `@app/worker` runtime boot and Docker entrypoint to use the compiled Phase 9 worker plus built `@app/*` workspace artifacts
+- Split the shared logger factory out of the logger barrel so built API and worker runtimes no longer trip a circular-import crash before env validation
+- Added live author dashboard and analytics snapshots in the API so Phase 6 overview metrics no longer depend on fixture-only content
+- Connected `/dashboard` and `/dashboard/analytics` to the new author snapshot endpoints with graceful fallback when local services are unavailable
 
 ## In progress
 
 - Phase 7, Phase 9, Phase 10, Phase 11, and Phase 12 acceptance verification once local PostgreSQL is available
 - Integration and E2E coverage for the remaining core flows
-- Replacement of the remaining dashboard overview and analytics fixtures with live data
+- Commit and verify the uncommitted worker runtime plus dashboard live-metric follow-up changes
 
 ## Blocked
 
@@ -73,8 +77,7 @@ Phase 12 hardening now includes rate limiting, stricter CORS/security headers, r
 3. Exercise admin dashboard, user disable, story hide, chapter block, report resolve, genre update, and tag block flows against the seeded database
 4. Add integration and E2E coverage for rate limiting, access control, scheduling, moderation, and reader flows
 5. Build the new API and worker Dockerfiles in a Docker-enabled shell and verify startup against `.env`
-6. Replace Phase 6 dashboard overview and analytics fixtures with live metrics or safe empty states
-7. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover`
+6. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover`
 
 ## Validation run
 
@@ -86,8 +89,10 @@ Phase 12 hardening now includes rate limiting, stricter CORS/security headers, r
 - `pnpm db:seed`: ⚪ repo seed runner works, but PostgreSQL is not running locally
 - `pnpm test`: ✅ pass
 - `pnpm --filter @app/api start:prod`: ✅ missing-entrypoint and workspace-alias runtime failures fixed; runtime now reaches shared env validation
+- `pnpm --filter @app/worker start`: ✅ stale placeholder, workspace-alias, and logger circular-import runtime failures fixed; runtime now reaches shared env validation
 - Phase 5 public route build: ✅ homepage, author, story, chapter, genre, tag, search, and sitemap compile successfully
 - Phase 6 dashboard route build: ✅ dashboard overview, onboarding, stories, chapters, analytics, and monetization routes compile successfully
+- Phase 6 dashboard live metrics: ✅ overview and analytics routes now compile against live author dashboard snapshot helpers
 - Phase 6 chapter editor build: ✅ create and edit chapter routes compile with the restricted TipTap editor
 - Phase 6 author API integration: ✅ onboarding, story forms, chapter forms, and schedule page build against live API helpers
 - Phase 7 reader pages: ✅ library and continue-reading routes compile with authenticated server-side data helpers

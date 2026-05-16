@@ -66,6 +66,20 @@ export class StoryController {
     return this.storyService.listAuthorStories(currentUser);
   }
 
+  @Get("author/dashboard")
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles("author")
+  getAuthorDashboardSnapshot(@CurrentUser() currentUser: CurrentUserContext): Promise<unknown> {
+    return this.storyService.getAuthorDashboardSnapshot(currentUser);
+  }
+
+  @Get("author/analytics")
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles("author")
+  getAuthorAnalyticsSnapshot(@CurrentUser() currentUser: CurrentUserContext): Promise<unknown> {
+    return this.storyService.getAuthorAnalyticsSnapshot(currentUser);
+  }
+
   @Post("author/stories")
   @UseGuards(AuthGuard, RolesGuard)
   @Roles("author")
