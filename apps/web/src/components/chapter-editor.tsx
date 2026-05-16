@@ -19,11 +19,20 @@ import {
   Strikethrough,
 } from "lucide-react";
 import Link from "next/link";
-import { type ComponentType, useDeferredValue, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { type ComponentType, useDeferredValue, useMemo, useState, useTransition } from "react";
 
 interface ChapterEditorProps {
+  apiBaseUrl: string;
   chapterId?: string;
+  initialAccessTier?: "author_pass" | "public";
+  initialChapterNumber?: number;
   initialContent: string;
+  initialEarlyAccessAt?: string;
+  initialEditorJson?: unknown;
+  initialPublicAt?: string;
+  initialSlug?: string;
+  initialSummary?: string;
   initialTitle: string;
   mode: "edit" | "new";
   scheduleHref: string;
@@ -44,18 +53,47 @@ const RESTRICTED_EDITOR_RULES = [
 ];
 
 export function ChapterEditor({
+  apiBaseUrl,
   chapterId,
+  initialAccessTier = "public",
+  initialChapterNumber = 1,
   initialContent,
+  initialEarlyAccessAt = "",
+  initialEditorJson,
+  initialPublicAt = "",
+  initialSlug = "",
+  initialSummary = "",
   initialTitle,
   mode,
   scheduleHref,
   statusLabel,
   storyId,
 }: ChapterEditorProps) {
+  const router = useRouter();
   const [title, setTitle] = useState(initialTitle);
+  const [chapterNumber, setChapterNumber] = useState(initialChapterNumber);
+  const [slug, setSlug] = useState(initialSlug);
+  const [summary, setSummary] = useState(initialSummary);
+  const [accessTier, setAccessTier] = useState<"author_pass" | "public">(initialAccessTier);
+  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState(statusLabel);
   const [metrics, setMetrics] = useState(() => buildDraftMetrics(extractText(initialContent)));
   const [isMetricsPending, startMetricsTransition] = useTransition();
+  const [isSaving, setIsSaving] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [isArchiving, setIsArchiving] = useState(false);
   const deferredMetrics = useDeferredValue(metrics);
+  const scheduleButtonLabel = useMemo(() => {
+    if (mode === "new") {
+      return "Save draft before scheduling";
+    }
+
+    if (!initialEarlyAccessAt && !initialPublicAt) {
+      return "Open schedule";
+    }
+
+    return "Edit schedule";
+  }, [initialEarlyAccessAt, initialPublicAt, mode]);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -89,6 +127,142 @@ export function ChapterEditor({
 
   const titlePreview = title.trim() || "Untitled chapter";
 
+  async function saveDraft() {
+    setError(null);
+    setIsSaving(true);
+
+    try {
+      await persistChapter("save");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function publishNow() {
+    setError(null);
+    setIsPublishing(true);
+
+    try {
+      const persistedChapterId = await persistChapter("publish");
+
+      if (!persistedChapterId) {
+        return;
+      }
+
+      const response = await fetch(
+        `${apiBaseUrl}/author/stories/${storyId}/chapters/${persistedChapterId}/publish`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ mode: "now" }),
+        },
+      );
+
+      if (!response.ok) {
+        setError(await extractApiError(response, "Unable to publish the chapter."));
+        return;
+      }
+
+      setStatus("Public");
+      router.push(`/dashboard/stories/${storyId}/chapters/${persistedChapterId}/edit`);
+      router.refresh();
+    } finally {
+      setIsPublishing(false);
+    }
+  }
+
+  async function archiveChapter() {
+    if (!chapterId) {
+      return;
+    }
+
+    setError(null);
+    setIsArchiving(true);
+
+    try {
+      const response = await fetch(
+        `${apiBaseUrl}/author/stories/${storyId}/chapters/${chapterId}/archive`,
+        {
+          method: "POST",
+          credentials: "include",
+        },
+      );
+
+      if (!response.ok) {
+        setError(await extractApiError(response, "Unable to archive the chapter."));
+        return;
+      }
+
+      setStatus("Archived");
+      router.push(`/dashboard/stories/${storyId}/chapters`);
+      router.refresh();
+    } finally {
+      setIsArchiving(false);
+    }
+  }
+
+  async function persistChapter(action: "save" | "publish") {
+    if (!editor) {
+      setError("Editor is still loading. Please try again in a moment.");
+      return null;
+    }
+
+    const payload = {
+      chapterNumber,
+      title,
+      slug,
+      summary,
+      accessTier,
+      editorJson: editor.getJSON() ?? initialEditorJson ?? null,
+      contentHtml: editor.getHTML(),
+      earlyAccessAt: initialEarlyAccessAt || null,
+      publicAt: initialPublicAt || null,
+    };
+
+    const endpoint =
+      mode === "new"
+        ? `${apiBaseUrl}/author/stories/${storyId}/chapters`
+        : `${apiBaseUrl}/author/stories/${storyId}/chapters/${chapterId}`;
+    const response = await fetch(endpoint, {
+      method: mode === "new" ? "POST" : "PATCH",
+      credentials: "include",
+      headers: {
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      setError(
+        await extractApiError(
+          response,
+          action === "publish"
+            ? "Unable to save the chapter before publishing."
+            : "Unable to save the chapter.",
+        ),
+      );
+      return null;
+    }
+
+    const body = (await response.json()) as { chapter?: { id?: string; status?: string } };
+    const nextChapterId = body.chapter?.id ?? chapterId ?? null;
+    setStatus(humanizeStatus(body.chapter?.status) ?? (mode === "new" ? "Draft" : status));
+
+    if (action === "save") {
+      router.push(
+        nextChapterId
+          ? `/dashboard/stories/${storyId}/chapters/${nextChapterId}/edit`
+          : `/dashboard/stories/${storyId}/chapters`,
+      );
+      router.refresh();
+    }
+
+    return nextChapterId;
+  }
+
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
       <div className="space-y-4 rounded-xl border border-hairline bg-canvas p-8 shadow-[0_4px_12px_rgba(0,0,0,0.04)]">
@@ -101,6 +275,55 @@ export function ChapterEditor({
             className="h-12 w-full rounded-md border border-hairline bg-canvas px-4 text-xl font-semibold text-ink outline-none focus:border-ink focus:ring-1 focus:ring-ink"
             onChange={(event) => setTitle(event.target.value)}
             value={title}
+          />
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <InlineField
+            fieldId="chapter-number"
+            label="Chapter number"
+            type="number"
+            value={String(chapterNumber)}
+            onChange={(value) => setChapterNumber(Number.parseInt(value || "1", 10) || 1)}
+          />
+          <InlineField
+            fieldId="chapter-slug"
+            label="Slug"
+            value={slug}
+            onChange={setSlug}
+            placeholder="the-lantern-market"
+          />
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <SelectField
+            fieldId="chapter-access-tier"
+            label="Access tier"
+            value={accessTier}
+            onChange={(value) => setAccessTier(value as "author_pass" | "public")}
+            options={[
+              { label: "Public", value: "public" },
+              { label: "Author pass", value: "author_pass" },
+            ]}
+          />
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-ink">Release state</p>
+            <div className="rounded-md border border-hairline bg-surface-card px-4 py-3 text-sm text-body">
+              {status}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <label className="block text-sm font-medium text-ink" htmlFor="chapter-summary">
+            Summary
+          </label>
+          <textarea
+            id="chapter-summary"
+            className="min-h-28 w-full rounded-md border border-hairline bg-canvas px-3.5 py-3 text-base text-ink outline-none focus:border-ink focus:ring-1 focus:ring-ink"
+            onChange={(event) => setSummary(event.target.value)}
+            placeholder="Tell readers what changes in this chapter without spoiling the final turn."
+            value={summary}
           />
         </div>
 
@@ -167,30 +390,52 @@ export function ChapterEditor({
             <EditorContent editor={editor} />
           </div>
         </div>
+
+        {error ? <p className="text-sm text-error">{error}</p> : null}
       </div>
 
       <aside className="space-y-4">
         <div className="rounded-xl border border-hairline bg-surface-card p-6">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-semibold text-ink">Chapter controls</p>
-            <Badge variant="outline">{statusLabel}</Badge>
+            <Badge variant="outline">{status}</Badge>
           </div>
           <div className="mt-4 grid gap-3">
-            <Button type="button">
+            <Button
+              disabled={isSaving || isPublishing || isArchiving}
+              onClick={() => void saveDraft()}
+              type="button"
+            >
               <Save className="size-4" />
-              Save draft
+              {isSaving ? "Saving..." : mode === "new" ? "Create chapter" : "Save draft"}
             </Button>
-            <Button asChild variant="secondary">
-              <Link href={scheduleHref}>Open schedule</Link>
-            </Button>
-            <Button type="button" variant="secondary">
+            {mode === "new" ? (
+              <Button disabled type="button" variant="secondary">
+                {scheduleButtonLabel}
+              </Button>
+            ) : (
+              <Button asChild variant="secondary">
+                <Link href={scheduleHref}>{scheduleButtonLabel}</Link>
+              </Button>
+            )}
+            <Button
+              disabled={isSaving || isPublishing || isArchiving}
+              onClick={() => void publishNow()}
+              type="button"
+              variant="secondary"
+            >
               <Sparkles className="size-4" />
-              Publish now
+              {isPublishing ? "Publishing..." : "Publish now"}
             </Button>
             {mode === "edit" ? (
-              <Button type="button" variant="secondary">
+              <Button
+                disabled={isSaving || isPublishing || isArchiving}
+                onClick={() => void archiveChapter()}
+                type="button"
+                variant="secondary"
+              >
                 <Archive className="size-4" />
-                Archive chapter
+                {isArchiving ? "Archiving..." : "Archive chapter"}
               </Button>
             ) : null}
           </div>
@@ -226,6 +471,72 @@ export function ChapterEditor({
           </ul>
         </div>
       </aside>
+    </div>
+  );
+}
+
+function InlineField({
+  fieldId,
+  label,
+  onChange,
+  placeholder,
+  type = "text",
+  value,
+}: {
+  fieldId: string;
+  label: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  type?: "number" | "text";
+  value: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <label className="block text-sm font-medium text-ink" htmlFor={fieldId}>
+        {label}
+      </label>
+      <input
+        id={fieldId}
+        className="h-11 w-full rounded-md border border-hairline bg-canvas px-3.5 text-base text-ink outline-none focus:border-ink focus:ring-1 focus:ring-ink"
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        type={type}
+        value={value}
+      />
+    </div>
+  );
+}
+
+function SelectField({
+  fieldId,
+  label,
+  onChange,
+  options,
+  value,
+}: {
+  fieldId: string;
+  label: string;
+  onChange: (value: string) => void;
+  options: Array<{ label: string; value: string }>;
+  value: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <label className="block text-sm font-medium text-ink" htmlFor={fieldId}>
+        {label}
+      </label>
+      <select
+        id={fieldId}
+        className="h-11 w-full rounded-md border border-hairline bg-canvas px-3.5 text-base text-ink outline-none focus:border-ink focus:ring-1 focus:ring-ink"
+        onChange={(event) => onChange(event.target.value)}
+        value={value}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }
@@ -301,4 +612,26 @@ function extractText(markup: string) {
     .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+async function extractApiError(response: Response, fallback: string) {
+  try {
+    const body = (await response.json()) as { message?: string | string[] };
+
+    if (Array.isArray(body.message)) {
+      return body.message.join(", ");
+    }
+
+    return body.message || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function humanizeStatus(status?: string) {
+  if (!status) {
+    return null;
+  }
+
+  return status.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
