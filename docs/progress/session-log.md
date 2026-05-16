@@ -556,3 +556,33 @@
 - ✅ First-pass unit coverage now exists for limiter, access, util, and worker rule paths
 - ✅ API and worker multi-stage Dockerfiles are present for container-based launch prep
 - ⚠️ Integration/E2E coverage and full runtime verification are still pending for overall Phase 12 signoff
+
+## Session 18 — 2026-05-17
+
+**Agent:** AI coding agent
+**Phase:** 12 — Runtime Packaging Follow-up
+
+### Completed
+
+- Added a small `apps/api/scripts/start-prod.cjs` bootstrap so local production runs resolve compiled `@app/*` workspace artifacts from `apps/api/dist/packages`
+- Corrected `apps/api/package.json` runtime scripts to use the production bootstrap instead of the broken flat `dist/main.js` path
+- Rechecked the compiled Nest output layout so the API package, docs, and container notes now agree on the runtime entry strategy
+- Updated progress docs to capture the API runtime bootstrap fix as part of Phase 12 deploy hardening
+
+### Validation Results
+
+- `pnpm test`: ✅ pass
+- `pnpm lint`: ✅ pass
+- `pnpm build`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+- `pnpm --filter @app/api start:prod`: ✅ no longer fails on missing `dist/main.js` or unresolved `@app/*` workspace imports
+
+### Key Decisions
+
+- Start the built API through a tiny bootstrap resolver so local production runs can use compiled shared-package artifacts without redesigning the monorepo package build strategy
+
+### Acceptance Snapshot
+
+- ✅ The API package now reaches the compiled entrypoint with local `@app/*` runtime resolution aligned to built artifacts
+- ✅ Phase 12 container and runtime docs now match the actual API production entrypoint
+- ⚠️ End-to-end API startup still depends on environment variables and local PostgreSQL availability

@@ -47,6 +47,7 @@ Phase 12 hardening now includes rate limiting, stricter CORS/security headers, r
 - Added baseline browser security headers for Next responses and documented new security env vars in `.env.example` and `README.md`
 - Added Node 24 unit tests for limiter cleanup, chapter access rules, story sanitization/slug utilities, and worker release/feed score helpers
 - Added root-context multi-stage Dockerfiles for the API and worker plus `.dockerignore` and README container usage notes
+- Corrected `@app/api` runtime boot with a production bootstrap script that resolves compiled `@app/*` workspace artifacts from `apps/api/dist`
 
 ## In progress
 
@@ -84,6 +85,7 @@ Phase 12 hardening now includes rate limiting, stricter CORS/security headers, r
 - `pnpm db:migrate`: ⚪ repo env loading fixed, but PostgreSQL is not running locally
 - `pnpm db:seed`: ⚪ repo seed runner works, but PostgreSQL is not running locally
 - `pnpm test`: ✅ pass
+- `pnpm --filter @app/api start:prod`: ✅ missing-entrypoint and workspace-alias runtime failures fixed; runtime now reaches shared env validation
 - Phase 5 public route build: ✅ homepage, author, story, chapter, genre, tag, search, and sitemap compile successfully
 - Phase 6 dashboard route build: ✅ dashboard overview, onboarding, stories, chapters, analytics, and monetization routes compile successfully
 - Phase 6 chapter editor build: ✅ create and edit chapter routes compile with the restricted TipTap editor

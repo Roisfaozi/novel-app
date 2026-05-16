@@ -39,3 +39,4 @@
 | 2026-05-17 | Use Node 24's built-in test runner with `--experimental-strip-types` for Phase 12 unit coverage | Avoids introducing another test runtime while keeping TypeScript unit tests lightweight across the monorepo |
 | 2026-05-17 | Add root-context Dockerfiles for API and worker first | Keeps shared workspace packages available during container builds without introducing deploy-specific packaging yet |
 | 2026-05-17 | Convert API and worker images to multi-stage Docker builds | Reduces runtime image scope to production dependencies plus compiled artifacts while preserving monorepo builds |
+| 2026-05-17 | Start the API through a small production bootstrap script | The compiled Nest app still imports `@app/*` workspace packages, so local runtime needs alias resolution pointed at `apps/api/dist/packages/*` |

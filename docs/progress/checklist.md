@@ -87,6 +87,6 @@
 | P12-005 | QA/Launch        | Unit tests                       | needs_review | agent | Node 24 unit tests now cover rate limiting, chapter access, slug and HTML utils, and worker scheduling | 2026-05-17   |
 | P12-006 | QA/Launch        | Integration tests                | not_started  | —     | —                                                                                     | —            |
 | P12-007 | QA/Launch        | E2E tests                        | not_started  | —     | —                                                                                     | —            |
-| P12-008 | QA/Launch        | Dockerfiles                      | needs_review | agent | API and worker Dockerfiles plus `.dockerignore` are now present and documented        | 2026-05-17   |
+| P12-008 | QA/Launch        | Dockerfiles                      | needs_review | agent | Dockerfiles are multi-stage and local API runtime now boots compiled workspace artifacts | 2026-05-17   |
 | P12-009 | QA/Launch        | Error handling and logs          | needs_review | agent | API exceptions now return consistent JSON with request IDs and structured logs        | 2026-05-17   |
 | P12-010 | QA/Launch        | Error tracking hooks             | needs_review | agent | Shared error-tracking hook now captures API exceptions with optional SENTRY_DSN context | 2026-05-17   |
