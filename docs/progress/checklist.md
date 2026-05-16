@@ -54,9 +54,9 @@
 | P5-005 | Frontend | Genre/tag pages | needs_review | agent | Genre and tag archive pages are implemented as server routes | 2026-05-16 |
 | P5-006 | Frontend | Search page | needs_review | agent | Search page filters editorial mock stories on the server | 2026-05-16 |
 | P5-007 | Frontend | SEO metadata | needs_review | agent | Metadata and sitemap are implemented for public routes | 2026-05-16 |
-| P6-001 | Author Dashboard | Author onboarding | needs_review | agent | Onboarding page shell is server-rendered with fixture-driven form states | 2026-05-16 |
-| P6-002 | Author Dashboard | Story management | needs_review | agent | Story and chapter flows include create edit schedule publish and archive shells | 2026-05-16 |
-| P6-003 | Author Dashboard | Chapter editor (TipTap) | needs_review | agent | Restricted TipTap editor is wired into create and edit chapter routes | 2026-05-16 |
+| P6-001 | Author Dashboard | Author onboarding | needs_review | agent | Onboarding now creates and updates author profiles against the live API | 2026-05-16 |
+| P6-002 | Author Dashboard | Story management | needs_review | agent | Story and chapter dashboards read author APIs with fixture fallback | 2026-05-16 |
+| P6-003 | Author Dashboard | Chapter editor (TipTap) | needs_review | agent | Editor now saves drafts and supports publish archive and scheduling actions | 2026-05-16 |
 | P6-004 | Author Dashboard | Analytics page | needs_review | agent | Analytics dashboard renders fixture metrics and story health summaries | 2026-05-16 |
 | P6-005 | Author Dashboard | Monetization placeholder | needs_review | agent | Disabled monetization dashboard is present with coming soon messaging | 2026-05-16 |
 | P7-001 | Reader Features | Library page | not_started | — | — | — |

@@ -324,3 +324,36 @@
 
 - Treat the user's local terminal as the source of truth for final Node-version validation
 - Keep the agent-shell Node warning documented only as an environment-note artifact, not a release blocker
+
+## Session 11 — 2026-05-16
+
+**Agent:** AI coding agent
+**Phase:** 6 — Author Dashboard API Integration
+
+### Completed
+
+- Added `author-dashboard-api.ts` as a server-only helper layer that forwards request cookies to the Nest author APIs
+- Connected the author onboarding page to live create and update mutations for `author/profile`
+- Connected story list, story create, and story edit pages to live author story APIs with fixture fallback for offline reads
+- Connected chapter list, chapter create, chapter edit, and chapter schedule pages to live author chapter APIs
+- Extended the restricted TipTap editor so authors can save drafts, publish now, archive chapters, and hand off scheduling through the dashboard UI
+- Added a schedule form that saves `early_access_at` and `public_at` before publishing a scheduled release
+
+### Validation Results
+
+- `pnpm lint`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+- `pnpm build`: ✅ pass
+
+### Key Decisions
+
+- Forward dashboard-to-API auth via server-side cookie passthrough instead of exposing author secrets or business rules in client components
+- Preserve fixture fallback for Phase 6 reads so dashboard routes remain reviewable when local API services are unavailable
+
+### Acceptance Snapshot
+
+- ✅ Author onboarding can submit live profile create and update requests
+- ✅ Story create and edit routes can submit live author story mutations
+- ✅ Chapter create, edit, publish, archive, and scheduling routes can submit live author chapter mutations
+- ⚠️ Dashboard overview analytics and monetization are still fixture-backed
+- ⚠️ End-to-end runtime verification still depends on local PostgreSQL and Cloudinary availability

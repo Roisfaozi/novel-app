@@ -24,3 +24,5 @@
 | 2026-05-16 | Build Phase 5 public routes against server-side editorial fixtures first | Unblocks responsive SEO page implementation while backend runtime verification remains environment-blocked |
 | 2026-05-16 | Build Phase 6 author dashboard as server-rendered shells over fixture data first | Keeps onboarding, story management, analytics, and monetization reviewable before live author APIs are exercised end to end |
 | 2026-05-16 | Keep the TipTap chapter editor in a client-only component imported from server routes | Preserves App Router server pages while isolating editor bundle cost and browser-only APIs to create and edit screens |
+| 2026-05-16 | Read Phase 6 dashboard data through server-only helpers that forward request cookies | Keeps author authorization server-side while letting Next dashboard routes call the Nest author APIs safely |
+| 2026-05-16 | Keep fixture fallback for Phase 6 author reads while wiring live mutations | The dashboard stays reviewable when local API or database services are unavailable, but real forms can still target the author APIs |
