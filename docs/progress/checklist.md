@@ -80,11 +80,13 @@
 | P11-005 | Admin            | Genre/tag management             | needs_review | agent | Admin taxonomy page now creates or updates genres and blocks or unblocks tags         | 2026-05-17   |
 | P11-006 | Admin            | Audit log viewer                 | needs_review | agent | Admin audit page now reads recent audit entries from guarded backend endpoints         | 2026-05-17   |
 | P11-007 | Admin            | Admin route guards               | needs_review | agent | Admin API routes and `/admin` pages now reject non-admin access server-side           | 2026-05-17   |
-| P12-001 | QA/Launch        | Rate limiting                    | not_started  | —     | —                                                                                     | —            |
-| P12-002 | QA/Launch        | DTO validation                   | not_started  | —     | —                                                                                     | —            |
-| P12-003 | QA/Launch        | HTML sanitization                | not_started  | —     | —                                                                                     | —            |
-| P12-004 | QA/Launch        | Security headers                 | not_started  | —     | —                                                                                     | —            |
+| P12-001 | QA/Launch        | Rate limiting                    | needs_review | agent | Auth, publishing, upload, and search routes now use fixed-window throttling          | 2026-05-17   |
+| P12-002 | QA/Launch        | DTO validation                   | needs_review | agent | Mutation APIs already parse shared Zod schemas, but full endpoint audit is still pending | 2026-05-17   |
+| P12-003 | QA/Launch        | HTML sanitization                | needs_review | agent | Chapter HTML is sanitized server-side before persistence and public rendering         | 2026-05-17   |
+| P12-004 | QA/Launch        | Security headers                 | needs_review | agent | API and Next responses now send baseline security headers and stricter CORS handling  | 2026-05-17   |
 | P12-005 | QA/Launch        | Unit tests                       | not_started  | —     | —                                                                                     | —            |
 | P12-006 | QA/Launch        | Integration tests                | not_started  | —     | —                                                                                     | —            |
 | P12-007 | QA/Launch        | E2E tests                        | not_started  | —     | —                                                                                     | —            |
 | P12-008 | QA/Launch        | Dockerfiles                      | not_started  | —     | —                                                                                     | —            |
+| P12-009 | QA/Launch        | Error handling and logs          | needs_review | agent | API exceptions now return consistent JSON with request IDs and structured logs        | 2026-05-17   |
+| P12-010 | QA/Launch        | Error tracking hooks             | needs_review | agent | Shared error-tracking hook now captures API exceptions with optional SENTRY_DSN context | 2026-05-17   |

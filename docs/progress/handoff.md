@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Phase 11 admin and moderation flows are now implemented in both `apps/api` and `apps/web`: admin dashboard, user management, story/chapter moderation, report queue, taxonomy management, audit viewer, and server-side admin route guards are in place. Remaining work is runtime verification against PostgreSQL plus the last Phase 6 analytics fixtures.
+Phase 12 hardening is now underway: fixed-window rate limiting, stricter CORS/security headers, request IDs, structured API exception handling, and optional error-tracking hooks are implemented. Remaining work is runtime verification against PostgreSQL, tests, Dockerfiles, and the last Phase 6 analytics fixtures.
 
 ## Completed since last handoff
 
@@ -40,16 +40,21 @@ Phase 11 admin and moderation flows are now implemented in both `apps/api` and `
 - Added a dedicated `apps/api/src/admin` backend surface for admin summary, users, moderation, reports, taxonomy, and audit-log reads
 - Added server-rendered `/admin` pages in `apps/web` with guarded overview, users, moderation, reports, taxonomy, and audit screens
 - Added inline admin action forms in the web console for user status, story publication, chapter visibility, report resolution, genre edits, and tag blocking
+- Added a shared fixed-window rate limiter in `packages/config` and applied it to Better Auth plus Nest publishing, upload, and search routes
+- Added periodic sweep cleanup plus oldest-entry eviction to the shared rate limiter so expired or abandoned keys do not accumulate in memory
+- Added Nest request-ID, security-header, and exception-filter hardening so API errors now return structured JSON with consistent logging
+- Added optional shared error-tracking hooks tied to `SENTRY_DSN` without enabling any third-party SDK by default
+- Added baseline browser security headers for Next responses and documented new security env vars in `.env.example` and `README.md`
 
 ## In progress
 
-- Phase 7, Phase 9, Phase 10, and Phase 11 acceptance verification once local PostgreSQL is available
+- Phase 7, Phase 9, Phase 10, Phase 11, and Phase 12 acceptance verification once local PostgreSQL is available
 - Replacement of the remaining dashboard overview and analytics fixtures with live data
 
 ## Blocked
 
 - Cloudinary credentials are not present, so real upload flows could not be exercised end to end
-- Docker services could not be started from this environment, so the local PostgreSQL instance required for the Phase 4, Phase 7, Phase 9, Phase 10, and Phase 11 walkthroughs is unavailable
+- Docker services could not be started from this environment, so the local PostgreSQL instance required for the Phase 4, Phase 7, Phase 9, Phase 10, Phase 11, and Phase 12 walkthroughs is unavailable
 
 ## Environment notes
 
@@ -62,8 +67,10 @@ Phase 11 admin and moderation flows are now implemented in both `apps/api` and `
 1. Start Docker services and rerun `pnpm db:migrate` plus `pnpm db:seed`
 2. Exercise author profile, story, chapter, library, follow, continue-reading, worker promotion, and monetization grant flows against the seeded database
 3. Exercise admin dashboard, user disable, story hide, chapter block, report resolve, genre update, and tag block flows against the seeded database
-4. Replace Phase 6 dashboard overview and analytics fixtures with live metrics or safe empty states
-5. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover`
+4. Add unit, integration, and E2E coverage for rate limiting, access control, scheduling, and admin moderation flows
+5. Add API and worker Dockerfiles plus deployment notes
+6. Replace Phase 6 dashboard overview and analytics fixtures with live metrics or safe empty states
+7. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover`
 
 ## Validation run
 
@@ -85,9 +92,14 @@ Phase 11 admin and moderation flows are now implemented in both `apps/api` and `
 - Phase 10 monetization dashboard: ✅ dashboard monetization route compiles against live author plan/config helpers
 - Phase 11 admin APIs: ✅ admin summary, users, moderation, reports, taxonomy, and audit endpoints compile
 - Phase 11 admin pages: ✅ `/admin`, `/admin/users`, `/admin/moderation`, `/admin/reports`, `/admin/taxonomy`, and `/admin/audit` compile
+- Phase 12 auth rate limiting: ✅ Better Auth route now throttles repeated auth requests
+- Phase 12 limiter cleanup: ✅ expired limiter entries are pruned on access and by a background sweep, with capped key growth
+- Phase 12 API hardening: ✅ Nest now applies request IDs, consistent exception JSON, stricter CORS, and security headers
+- Phase 12 search and mutation throttling: ✅ publishing, upload, and search routes now use fixed-window limits
 - Phase 4 API acceptance walkthrough: ⚪ not exercised end to end yet
 - Phase 3 live upload verification: ⚪ blocked by missing Cloudinary credentials
 - Phase 9 worker runtime walkthrough: ⚪ blocked until local PostgreSQL is available
 - Phase 10 webhook and grant walkthrough: ⚪ blocked until local PostgreSQL is available
 - Phase 11 admin runtime walkthrough: ⚪ blocked until local PostgreSQL is available
+- Phase 12 runtime and test walkthrough: ⚪ blocked until local PostgreSQL is available and test suites are added
 - Node-version note: the local terminal now reports `v24.14.0`, while the agent tool shell may still emit a stale `v20.11.1` engine warning for `pnpm`

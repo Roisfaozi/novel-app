@@ -33,3 +33,6 @@
 | 2026-05-17 | Keep Phase 10 Stripe flows behind disabled stubs even after adding APIs | Satisfies the monetization-ready requirement without violating `STRIPE_ENABLED=false` at launch |
 | 2026-05-17 | Verify Stripe webhook signatures with a local HMAC helper plus Nest raw-body support | Avoids a new dependency while still validating signed webhook payloads before storing events |
 | 2026-05-17 | Implement Phase 11 as a dedicated `admin` API surface plus separate `/admin` web console | Keeps moderation concerns out of author routes and makes server-side role gating explicit for sensitive tools |
+| 2026-05-17 | Use a shared in-memory fixed-window limiter for Phase 12 throttling | Covers auth, publishing, upload, and search hot spots without introducing Redis or another dependency before launch |
+| 2026-05-17 | Add a periodic sweep plus max-entry eviction to the in-memory limiter | Prevents stale entry buildup when traffic stops and bounds key-cardinality growth for the MVP process |
+| 2026-05-17 | Apply API hardening through explicit middleware plus a global exception filter | Keeps request IDs, security headers, structured errors, and CORS logic centralized in Nest bootstrap |

@@ -45,6 +45,11 @@ cp .env.example .env
 # Edit .env with your values (DATABASE_URL, BETTER_AUTH_SECRET, etc.)
 ```
 
+Security and platform hardening configuration now also lives in `.env`:
+- `CORS_ALLOWED_ORIGINS` for additional trusted frontend origins
+- `RATE_LIMIT_*` values for auth, publishing, uploads, and search throttles
+- `SENTRY_DSN` for optional error-tracking hook wiring
+
 ### 4. Run database migrations
 
 ```bash
@@ -100,6 +105,12 @@ packages/
 | `pnpm test` | Run tests |
 | `pnpm db:migrate` | Run database migrations |
 | `pnpm db:seed` | Seed the database |
+
+## Security Notes
+
+- The Nest API applies request IDs, structured exception handling, API security headers, and fixed-window rate limiting for publishing, uploads, and search.
+- The Better Auth route in `apps/web` has its own auth-focused rate limit to protect login and registration endpoints.
+- Next.js responses ship baseline browser security headers through `next.config.ts`.
 
 ## Documentation
 

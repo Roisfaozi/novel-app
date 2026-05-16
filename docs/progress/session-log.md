@@ -516,3 +516,37 @@
 - ✅ Admin can manage genres and block or unblock tags
 - ✅ Non-admin users are redirected away from `/admin` pages and blocked from `/admin` APIs server-side
 - ⚠️ Runtime walkthrough still depends on local PostgreSQL availability
+
+## Session 17 — 2026-05-17
+
+**Agent:** AI coding agent
+**Phase:** 12 — Security Hardening
+
+### Completed
+
+- Added a shared fixed-window rate limiter in `packages/config/src/rate-limit.ts`
+- Added periodic sweep cleanup, oldest-entry eviction, and a `dispose()` helper so limiter state does not grow unbounded between requests or tests
+- Applied auth throttling to `apps/web/app/api/auth/[...all]/route.ts`
+- Added Nest middleware for request IDs, security headers, stricter CORS handling, and route-based throttling in `apps/api/src/common/security.ts`
+- Added a global Nest exception filter in `apps/api/src/common/api-exception.filter.ts` for consistent JSON errors and structured logs
+- Added a shared error-tracking hook in `packages/logger` and documented the new security env vars in `.env.example` and `README.md`
+- Added baseline browser security headers in `apps/web/next.config.ts`
+
+### Validation Results
+
+- `pnpm lint`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+- `pnpm build`: ✅ pass
+
+### Key Decisions
+
+- Use an in-memory fixed-window limiter for launch-stage hardening so the repo stays runnable without Redis-dependent throttling
+- Bound in-memory limiter growth with time-based pruning and max-entry eviction so abandoned keys do not linger indefinitely
+- Keep API hardening centralized in Nest bootstrap and a global exception filter rather than scattering headers and logging in controllers
+
+### Acceptance Snapshot
+
+- ✅ Auth, publishing, upload, and search hot paths now have server-side throttling
+- ✅ API responses now include request IDs and consistent error envelopes for unexpected failures
+- ✅ Next and Nest both send baseline security headers
+- ⚠️ Tests, Dockerfiles, and full runtime verification are still pending for overall Phase 12 signoff
