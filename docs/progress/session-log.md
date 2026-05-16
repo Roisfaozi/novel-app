@@ -241,3 +241,34 @@
 - ✅ Locked chapters render metadata and a callout without leaking content
 - ✅ Author, genre, tag, and search routes compile with metadata and sitemap support
 - ⚠️ Public pages still need real backend integration after Phase 4 runtime verification
+
+## Session 8 — 2026-05-16
+
+**Agent:** AI coding agent
+**Phase:** 6 — Author Dashboard Shells
+
+### Completed
+
+- Added fixture-backed author dashboard data in `apps/web/src/lib/author-dashboard-content.ts`
+- Added reusable `DashboardShell` sidebar layout in `apps/web/src/components/dashboard-shell.tsx`
+- Rebuilt `/dashboard` as an authenticated author overview page with story health summaries
+- Added dashboard onboarding, stories, story create/edit, chapter list, chapter create/edit, chapter scheduling, analytics, and monetization pages
+- Fixed dashboard form accessibility by linking labels to matching inputs and textareas
+
+### Validation Results
+
+- `pnpm lint`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+- `pnpm build`: ✅ pass
+
+### Key Decisions
+
+- Use server-rendered fixture data for Phase 6 first so author workflows are reviewable before live API integration
+- Keep chapter authoring screens as editor shells until restricted TipTap integration is wired in
+
+### Acceptance Snapshot
+
+- ✅ User-facing author dashboard routes exist for onboarding, stories, chapters, analytics, and monetization
+- ✅ Story and chapter management flows have create, edit, and schedule UI shells
+- ✅ Dashboard pages compile server-side and stay aligned with the current design system
+- ⚠️ Author dashboard still needs live API mutations, real persistence, and TipTap integration before Phase 6 can be closed

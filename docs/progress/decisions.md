@@ -22,3 +22,4 @@
 | 2026-05-16 | Treat active grants and active subscriptions the same in chapter access checks | Matches the monetization-ready architecture and future admin test-grant acceptance criteria |
 | 2026-05-16 | Run Prisma and seed commands through a root-env wrapper in `packages/database` | Keeps package-local database scripts aligned with the repo root `.env` file during local development |
 | 2026-05-16 | Build Phase 5 public routes against server-side editorial fixtures first | Unblocks responsive SEO page implementation while backend runtime verification remains environment-blocked |
+| 2026-05-16 | Build Phase 6 author dashboard as server-rendered shells over fixture data first | Keeps onboarding, story management, analytics, and monetization reviewable before live author APIs are exercised end to end |
