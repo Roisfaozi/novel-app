@@ -155,9 +155,12 @@ export const searchStoriesQuerySchema = z.object({
   maturityRating: z.enum(MATURITY_RATINGS).optional(),
   updatedWithinDays: z.coerce.number().int().min(1).max(365).optional(),
   minChapterCount: z.coerce.number().int().min(0).max(10000).optional(),
-  sort: z.enum(["newest", "updated"]).default("updated"),
+  sort: z
+    .enum(["relevance", "trending", "newest_update", "most_read", "completed", "updated"])
+    .default("trending"),
   limit: z.coerce.number().int().min(1).max(50).default(12),
-  cursor: z.string().uuid().optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  cursor: z.string().optional(),
 });
 
 export type AuthorProfileInput = z.infer<typeof authorProfileInputSchema>;
