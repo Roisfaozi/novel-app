@@ -34,6 +34,22 @@ export interface ChapterEditorRecord extends DashboardChapterSummary {
   publicAtIso: string;
 }
 
+export interface MonetizationPlanRecord {
+  currency: string;
+  description: string | null;
+  monthlyPriceCents: number;
+  name: string;
+  status: string;
+}
+
+export interface MonetizationConfigRecord {
+  countryCode: string | null;
+  countrySupported: boolean;
+  status: string;
+  stripeEnabled: boolean;
+  supportedCountries: string[];
+}
+
 interface ApiGenreRecord {
   id: string;
   name: string;
@@ -71,6 +87,22 @@ interface ApiChapterRecord {
   summary?: string | null;
   title: string;
   wordCount: number;
+}
+
+interface ApiMonetizationPlanRecord {
+  currency: string;
+  description: string | null;
+  monthlyPriceCents: number;
+  name: string;
+  status: string;
+}
+
+interface ApiMonetizationConfigRecord {
+  countryCode: string | null;
+  countrySupported: boolean;
+  status: string;
+  stripeEnabled: boolean;
+  supportedCountries: string[];
 }
 
 const env = getEnvSafe();
@@ -150,6 +182,34 @@ export async function getChapterEditorRecord(
     return {
       story: fallback.story,
       chapter: mapFixtureChapterToEditorRecord(fallback.chapter),
+    };
+  }
+}
+
+export async function getMonetizationSnapshot(): Promise<{
+  config: MonetizationConfigRecord;
+  plan: MonetizationPlanRecord | null;
+}> {
+  try {
+    const response = await apiFetch<{
+      monetization: ApiMonetizationConfigRecord;
+      plan: ApiMonetizationPlanRecord | null;
+    }>("/author/monetization/plan");
+
+    return {
+      config: response.monetization,
+      plan: response.plan,
+    };
+  } catch {
+    return {
+      config: {
+        countryCode: null,
+        countrySupported: false,
+        status: "disabled",
+        stripeEnabled: false,
+        supportedCountries: [],
+      },
+      plan: null,
     };
   }
 }
