@@ -47,13 +47,13 @@
 | P4-006 | Story/Chapter | Public read APIs | needs_review | agent | Public author, story, chapter, genre, tag, home feed, and search APIs are implemented | 2026-05-16 |
 | P4-007 | Story/Chapter | Author management APIs | needs_review | agent | Author routes enforce ownership and author role server-side | 2026-05-16 |
 | P4-008 | Story/Chapter | Audit logs | needs_review | agent | Author profile, story, and chapter mutations now write audit records | 2026-05-16 |
-| P5-001 | Frontend | Public homepage/feed | not_started | — | — | — |
-| P5-002 | Frontend | Story detail page | not_started | — | — | — |
-| P5-003 | Frontend | Chapter reading page | not_started | — | — | — |
-| P5-004 | Frontend | Author profile page | not_started | — | — | — |
-| P5-005 | Frontend | Genre/tag pages | not_started | — | — | — |
-| P5-006 | Frontend | Search page | not_started | — | — | — |
-| P5-007 | Frontend | SEO metadata | not_started | — | — | — |
+| P5-001 | Frontend | Public homepage/feed | needs_review | agent | Home feed page is server-rendered with editorial story cards | 2026-05-16 |
+| P5-002 | Frontend | Story detail page | needs_review | agent | Story detail route shows synopsis, metadata, and chapter list | 2026-05-16 |
+| P5-003 | Frontend | Chapter reading page | needs_review | agent | Public chapter page renders prose and locked chapters render safe callouts | 2026-05-16 |
+| P5-004 | Frontend | Author profile page | needs_review | agent | Public author page lists bio, tagline, and published stories | 2026-05-16 |
+| P5-005 | Frontend | Genre/tag pages | needs_review | agent | Genre and tag archive pages are implemented as server routes | 2026-05-16 |
+| P5-006 | Frontend | Search page | needs_review | agent | Search page filters editorial mock stories on the server | 2026-05-16 |
+| P5-007 | Frontend | SEO metadata | needs_review | agent | Metadata and sitemap are implemented for public routes | 2026-05-16 |
 | P6-001 | Author Dashboard | Author onboarding | not_started | — | — | — |
 | P6-002 | Author Dashboard | Story management | not_started | — | — | — |
 | P6-003 | Author Dashboard | Chapter editor (TipTap) | not_started | — | — | — |

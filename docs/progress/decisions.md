@@ -20,3 +20,5 @@
 | 2026-05-16 | Keep Phase 4 DTO schemas in `packages/contracts` and parse them in API controllers | Reuses domain validation across apps without placing business rules inside React or Nest controllers |
 | 2026-05-16 | Return locked early-access chapter metadata with null content | Supports future locked-reader UI without leaking chapter body in HTML or API responses |
 | 2026-05-16 | Treat active grants and active subscriptions the same in chapter access checks | Matches the monetization-ready architecture and future admin test-grant acceptance criteria |
+| 2026-05-16 | Run Prisma and seed commands through a root-env wrapper in `packages/database` | Keeps package-local database scripts aligned with the repo root `.env` file during local development |
+| 2026-05-16 | Build Phase 5 public routes against server-side editorial fixtures first | Unblocks responsive SEO page implementation while backend runtime verification remains environment-blocked |

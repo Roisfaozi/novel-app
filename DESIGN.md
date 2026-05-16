@@ -301,8 +301,8 @@ Avatar photos use `{rounded.full}` (perfect circles) at 36px or 40px. Product UI
 | `feature-card` | `src/card.tsx` | ✅ done |
 | `text-input` | `src/input.tsx` | ✅ done |
 | `badge-pill` | `src/badge.tsx` | ✅ done |
-| Story card (`product-mockup-card` adaptation) | `src/story-card.tsx` | planned |
-| Locked chapter callout | `src/locked-chapter.tsx` | planned |
+| Story card (`product-mockup-card` adaptation) | `src/story-card.tsx` | ✅ done |
+| Locked chapter callout | `src/locked-chapter.tsx` | ✅ done |
 
 ### Token Mapping (TailwindCSS v4 `@theme`)
 
@@ -314,4 +314,4 @@ Design tokens di atas dipetakan ke CSS custom properties di `apps/web/app/global
 |---|---|---|---|
 | 2026-05-16 | Typography | Inter dipakai sebagai substitute Cal Sans | Cal Sans adalah font proprietary Cal.com. Inter 600 dengan negative tracking adalah substitute yang sudah didokumentasikan di bagian **Known Gaps** di atas. |
 | 2026-05-16 | Product chrome | Tidak ada calendar/scheduling widget | Platform ini adalah web novel. Fragment produk yang di-embed di cards adalah story cards dan chapter reader, bukan calendar widget. |
-
+| 2026-05-16 | Public content data | Phase 5 pages memakai editorial mock data server-side | Backend Phase 4 sudah ada, tetapi runtime walkthrough masih terblokir local PostgreSQL dan Cloudinary verification. |

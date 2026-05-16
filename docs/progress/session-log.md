@@ -178,3 +178,66 @@
 - ✅ Archived and blocked chapters do not expose content to public readers
 - ✅ Author-only routes enforce ownership server-side
 - ⚠️ Phase 4 flows were not exercised with integration or E2E tests yet
+
+## Session 6 — 2026-05-16
+
+**Agent:** AI coding agent
+**Phase:** 4 — Verification and Local Tooling
+
+### Completed
+
+- Added a root-env runner for `packages/database` scripts so Prisma commands use the repo `.env`
+- Switched the database seed command away from `tsx` IPC mode to `node --import tsx`
+- Rechecked lint, typecheck, and build after the database script changes
+
+### Validation Results
+
+- `node packages/database/scripts/run-with-root-env.mjs node -e "console.log(process.env.DATABASE_URL)"`: ✅ pass
+- `pnpm lint`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+- `pnpm build`: ✅ pass
+- `pnpm db:migrate`: ⚪ reached Prisma with the correct `DATABASE_URL`, then failed because PostgreSQL is not running
+- `pnpm db:seed`: ⚪ seed runner starts cleanly, then fails because PostgreSQL is not running
+
+### Key Decisions
+
+- Keep package-local Prisma commands wrapped with root `.env` loading to reduce local setup drift
+- Treat missing Docker access as an environment blocker, not a Phase 4 code blocker
+
+### Acceptance Snapshot
+
+- ✅ Phase 4 code remains buildable after database tooling changes
+- ✅ Database command wiring now reaches the configured `DATABASE_URL`
+- ⚠️ Phase 4 runtime walkthrough still depends on a reachable local PostgreSQL service
+
+## Session 7 — 2026-05-16
+
+**Agent:** AI coding agent
+**Phase:** 5 — Public Frontend Pages
+
+### Completed
+
+- Added shared `StoryCard` and `LockedChapter` components in `packages/ui`
+- Built server-rendered homepage, author, story, chapter, genre, tag, and search routes in `apps/web`
+- Added a sitemap route and per-page metadata for public-facing routes
+- Implemented a safe locked-chapter state that does not render hidden prose into HTML
+- Updated `DESIGN.md` component mapping and deviations for the public UI implementation
+
+### Validation Results
+
+- `pnpm lint`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+- `pnpm build`: ✅ pass
+
+### Key Decisions
+
+- Use editorial fixture data server-side first so public pages can be reviewed before API runtime blockers are cleared
+- Render chapter prose from paragraph arrays instead of raw HTML for the current mock-backed frontend
+
+### Acceptance Snapshot
+
+- ✅ Public story pages render useful content server-side
+- ✅ Public chapter pages render public prose server-side
+- ✅ Locked chapters render metadata and a callout without leaking content
+- ✅ Author, genre, tag, and search routes compile with metadata and sitemap support
+- ⚠️ Public pages still need real backend integration after Phase 4 runtime verification
