@@ -140,6 +140,12 @@ export const chapterPublishInputSchema = z.object({
   mode: z.enum(["now", "schedule"]).default("now"),
 });
 
+export const readingProgressInputSchema = z.object({
+  progressPercent: z.coerce.number().min(0).max(100),
+  completed: z.boolean().optional().default(false),
+  lastPosition: z.record(z.string(), z.unknown()).optional().nullable(),
+});
+
 export const searchStoriesQuerySchema = z.object({
   query: z.string().trim().max(120).optional(),
   genre: z.string().trim().max(100).optional(),
@@ -158,4 +164,5 @@ export type AuthorProfileInput = z.infer<typeof authorProfileInputSchema>;
 export type StoryInput = z.infer<typeof storyInputSchema>;
 export type ChapterInput = z.infer<typeof chapterInputSchema>;
 export type ChapterPublishInput = z.infer<typeof chapterPublishInputSchema>;
+export type ReadingProgressInput = z.infer<typeof readingProgressInputSchema>;
 export type SearchStoriesQuery = z.infer<typeof searchStoriesQuerySchema>;
