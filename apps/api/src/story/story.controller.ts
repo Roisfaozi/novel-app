@@ -4,12 +4,14 @@ import {
   chapterInputSchema,
   chapterPublishInputSchema,
   paginationQuerySchema,
+  readingProgressInputSchema,
   searchStoriesQuerySchema,
   storyInputSchema,
 } from "@app/contracts";
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -226,5 +228,112 @@ export class StoryController {
   @Get("search")
   searchStories(@Query() query: unknown): Promise<unknown> {
     return this.storyService.searchStories(parseSchema(searchStoriesQuerySchema, query));
+  }
+
+  @Get("reader/library")
+  @UseGuards(AuthGuard)
+  listReaderLibrary(@CurrentUser() currentUser: CurrentUserContext): Promise<unknown> {
+    return this.storyService.listReaderLibrary(currentUser);
+  }
+
+  @Get("reader/continue-reading")
+  @UseGuards(AuthGuard)
+  listContinueReading(@CurrentUser() currentUser: CurrentUserContext): Promise<unknown> {
+    return this.storyService.listContinueReading(currentUser);
+  }
+
+  @Get("reader/stories/:authorSlug/:storySlug/state")
+  @UseGuards(AuthGuard)
+  getReaderStoryState(
+    @CurrentUser() currentUser: CurrentUserContext,
+    @Param("authorSlug") authorSlug: string,
+    @Param("storySlug") storySlug: string,
+  ): Promise<unknown> {
+    return this.storyService.getReaderStoryState(currentUser, authorSlug, storySlug);
+  }
+
+  @Post("reader/stories/:authorSlug/:storySlug/library")
+  @UseGuards(AuthGuard)
+  addStoryToLibrary(
+    @CurrentUser() currentUser: CurrentUserContext,
+    @Param("authorSlug") authorSlug: string,
+    @Param("storySlug") storySlug: string,
+  ): Promise<unknown> {
+    return this.storyService.addStoryToLibrary(currentUser, authorSlug, storySlug);
+  }
+
+  @Delete("reader/stories/:authorSlug/:storySlug/library")
+  @UseGuards(AuthGuard)
+  removeStoryFromLibrary(
+    @CurrentUser() currentUser: CurrentUserContext,
+    @Param("authorSlug") authorSlug: string,
+    @Param("storySlug") storySlug: string,
+  ): Promise<unknown> {
+    return this.storyService.removeStoryFromLibrary(currentUser, authorSlug, storySlug);
+  }
+
+  @Post("reader/stories/:authorSlug/:storySlug/follow")
+  @UseGuards(AuthGuard)
+  followStory(
+    @CurrentUser() currentUser: CurrentUserContext,
+    @Param("authorSlug") authorSlug: string,
+    @Param("storySlug") storySlug: string,
+  ): Promise<unknown> {
+    return this.storyService.followStory(currentUser, authorSlug, storySlug);
+  }
+
+  @Delete("reader/stories/:authorSlug/:storySlug/follow")
+  @UseGuards(AuthGuard)
+  unfollowStory(
+    @CurrentUser() currentUser: CurrentUserContext,
+    @Param("authorSlug") authorSlug: string,
+    @Param("storySlug") storySlug: string,
+  ): Promise<unknown> {
+    return this.storyService.unfollowStory(currentUser, authorSlug, storySlug);
+  }
+
+  @Post("reader/authors/:authorSlug/follow")
+  @UseGuards(AuthGuard)
+  followAuthor(
+    @CurrentUser() currentUser: CurrentUserContext,
+    @Param("authorSlug") authorSlug: string,
+  ): Promise<unknown> {
+    return this.storyService.followAuthor(currentUser, authorSlug);
+  }
+
+  @Delete("reader/authors/:authorSlug/follow")
+  @UseGuards(AuthGuard)
+  unfollowAuthor(
+    @CurrentUser() currentUser: CurrentUserContext,
+    @Param("authorSlug") authorSlug: string,
+  ): Promise<unknown> {
+    return this.storyService.unfollowAuthor(currentUser, authorSlug);
+  }
+
+  @Get("reader/authors/:authorSlug/state")
+  @UseGuards(AuthGuard)
+  getReaderAuthorState(
+    @CurrentUser() currentUser: CurrentUserContext,
+    @Param("authorSlug") authorSlug: string,
+  ): Promise<unknown> {
+    return this.storyService.getReaderAuthorState(currentUser, authorSlug);
+  }
+
+  @Post("reader/stories/:authorSlug/:storySlug/chapters/:chapterSlug/progress")
+  @UseGuards(AuthGuard)
+  updateReadingProgress(
+    @CurrentUser() currentUser: CurrentUserContext,
+    @Param("authorSlug") authorSlug: string,
+    @Param("storySlug") storySlug: string,
+    @Param("chapterSlug") chapterSlug: string,
+    @Body() body: unknown,
+  ): Promise<unknown> {
+    return this.storyService.updateReadingProgress(
+      currentUser,
+      authorSlug,
+      storySlug,
+      chapterSlug,
+      parseSchema(readingProgressInputSchema, body),
+    );
   }
 }

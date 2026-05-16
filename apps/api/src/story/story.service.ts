@@ -4,6 +4,7 @@ import type {
   ChapterInput,
   ChapterPublishInput,
   ChapterStatus,
+  ReadingProgressInput,
   SearchStoriesQuery,
   StoryInput,
   UserRole,
@@ -713,6 +714,574 @@ export class StoryService {
     return { stories };
   }
 
+  async listReaderLibrary(currentUser: CurrentUserContext) {
+    const items = await prisma.libraryItem.findMany({
+      where: { userId: currentUser.profile.userId },
+      orderBy: [{ updatedAt: "desc" }],
+      include: {
+        story: {
+          include: {
+            author: true,
+            primaryGenre: true,
+          },
+        },
+      },
+    });
+
+    const storyIds = items.map((item) => item.storyId);
+    const progressEntries =
+      storyIds.length > 0
+        ? await prisma.readingProgress.findMany({
+            where: {
+              userId: currentUser.profile.userId,
+              storyId: { in: storyIds },
+            },
+            orderBy: [{ lastReadAt: "desc" }],
+            include: {
+              chapter: {
+                select: {
+                  chapterNumber: true,
+                  slug: true,
+                  title: true,
+                },
+              },
+            },
+          })
+        : [];
+
+    const latestProgressByStory = new Map<string, (typeof progressEntries)[number]>();
+
+    for (const entry of progressEntries) {
+      if (!latestProgressByStory.has(entry.storyId)) {
+        latestProgressByStory.set(entry.storyId, entry);
+      }
+    }
+
+    return {
+      items: items.map((item) => {
+        const latestProgress = latestProgressByStory.get(item.storyId);
+
+        return {
+          status: item.status,
+          story: {
+            id: item.story.id,
+            title: item.story.title,
+            slug: item.story.slug,
+            description: item.story.description,
+            storyStatus: item.story.storyStatus,
+            publicChapters: item.story.publicChapters,
+            totalChapters: item.story.totalChapters,
+            author: {
+              penName: item.story.author.penName,
+              slug: item.story.author.slug,
+            },
+            primaryGenre: item.story.primaryGenre,
+          },
+          latestProgress: latestProgress
+            ? {
+                chapterNumber: latestProgress.chapter.chapterNumber,
+                chapterSlug: latestProgress.chapter.slug,
+                chapterTitle: latestProgress.chapter.title,
+                completed: latestProgress.completed,
+                lastReadAt: latestProgress.lastReadAt,
+                progressPercent: Number(latestProgress.progressPercent),
+              }
+            : null,
+        };
+      }),
+    };
+  }
+
+  async listContinueReading(currentUser: CurrentUserContext) {
+    const entries = await prisma.readingProgress.findMany({
+      where: { userId: currentUser.profile.userId },
+      orderBy: [{ lastReadAt: "desc" }],
+      include: {
+        story: {
+          include: {
+            author: true,
+            primaryGenre: true,
+          },
+        },
+        chapter: {
+          select: {
+            chapterNumber: true,
+            slug: true,
+            title: true,
+          },
+        },
+      },
+    });
+
+    const latestPerStory = new Map<string, (typeof entries)[number]>();
+
+    for (const entry of entries) {
+      if (!latestPerStory.has(entry.storyId)) {
+        latestPerStory.set(entry.storyId, entry);
+      }
+    }
+
+    return {
+      items: Array.from(latestPerStory.values()).map((entry) => ({
+        story: {
+          id: entry.story.id,
+          title: entry.story.title,
+          slug: entry.story.slug,
+          description: entry.story.description,
+          storyStatus: entry.story.storyStatus,
+          author: {
+            penName: entry.story.author.penName,
+            slug: entry.story.author.slug,
+          },
+          primaryGenre: entry.story.primaryGenre,
+        },
+        chapter: {
+          chapterNumber: entry.chapter.chapterNumber,
+          slug: entry.chapter.slug,
+          title: entry.chapter.title,
+        },
+        completed: entry.completed,
+        lastReadAt: entry.lastReadAt,
+        progressPercent: Number(entry.progressPercent),
+      })),
+    };
+  }
+
+  async getReaderStoryState(
+    currentUser: CurrentUserContext,
+    authorSlug: string,
+    storySlug: string,
+  ) {
+    const story = await this.requirePublishedStoryBySlug(authorSlug, storySlug);
+
+    const [libraryItem, storyFollow, authorFollow, latestProgress] = await Promise.all([
+      prisma.libraryItem.findUnique({
+        where: {
+          userId_storyId: {
+            userId: currentUser.profile.userId,
+            storyId: story.id,
+          },
+        },
+      }),
+      prisma.storyFollow.findUnique({
+        where: {
+          userId_storyId: {
+            userId: currentUser.profile.userId,
+            storyId: story.id,
+          },
+        },
+      }),
+      prisma.authorFollow.findUnique({
+        where: {
+          userId_authorId: {
+            userId: currentUser.profile.userId,
+            authorId: story.authorId,
+          },
+        },
+      }),
+      prisma.readingProgress.findFirst({
+        where: {
+          userId: currentUser.profile.userId,
+          storyId: story.id,
+        },
+        orderBy: [{ lastReadAt: "desc" }],
+        include: {
+          chapter: {
+            select: {
+              chapterNumber: true,
+              slug: true,
+              title: true,
+            },
+          },
+        },
+      }),
+    ]);
+
+    return {
+      state: {
+        authorFollowed: Boolean(authorFollow),
+        inLibrary: Boolean(libraryItem),
+        latestProgress: latestProgress
+          ? {
+              chapterNumber: latestProgress.chapter.chapterNumber,
+              chapterSlug: latestProgress.chapter.slug,
+              chapterTitle: latestProgress.chapter.title,
+              completed: latestProgress.completed,
+              lastReadAt: latestProgress.lastReadAt,
+              progressPercent: Number(latestProgress.progressPercent),
+            }
+          : null,
+        storyFollowed: Boolean(storyFollow),
+      },
+    };
+  }
+
+  async addStoryToLibrary(currentUser: CurrentUserContext, authorSlug: string, storySlug: string) {
+    const story = await this.requirePublishedStoryBySlug(authorSlug, storySlug);
+    const metricDate = toMetricDate(new Date());
+
+    await prisma.$transaction(async (tx) => {
+      const existing = await tx.libraryItem.findUnique({
+        where: {
+          userId_storyId: {
+            userId: currentUser.profile.userId,
+            storyId: story.id,
+          },
+        },
+      });
+
+      if (existing) {
+        await tx.libraryItem.update({
+          where: {
+            userId_storyId: {
+              userId: currentUser.profile.userId,
+              storyId: story.id,
+            },
+          },
+          data: {
+            status: existing.status === "dropped" ? "saved" : existing.status,
+          },
+        });
+        return;
+      }
+
+      await tx.libraryItem.create({
+        data: {
+          userId: currentUser.profile.userId,
+          storyId: story.id,
+          status: "saved",
+        },
+      });
+
+      await tx.storyMetricDaily.upsert({
+        where: {
+          storyId_metricDate: {
+            storyId: story.id,
+            metricDate,
+          },
+        },
+        create: {
+          storyId: story.id,
+          metricDate,
+          libraryAdds: 1,
+        },
+        update: {
+          libraryAdds: {
+            increment: 1,
+          },
+        },
+      });
+    });
+
+    return this.getReaderStoryState(currentUser, authorSlug, storySlug);
+  }
+
+  async removeStoryFromLibrary(
+    currentUser: CurrentUserContext,
+    authorSlug: string,
+    storySlug: string,
+  ) {
+    const story = await this.requirePublishedStoryBySlug(authorSlug, storySlug);
+
+    await prisma.libraryItem.deleteMany({
+      where: {
+        userId: currentUser.profile.userId,
+        storyId: story.id,
+      },
+    });
+
+    return this.getReaderStoryState(currentUser, authorSlug, storySlug);
+  }
+
+  async followStory(currentUser: CurrentUserContext, authorSlug: string, storySlug: string) {
+    const story = await this.requirePublishedStoryBySlug(authorSlug, storySlug);
+    const metricDate = toMetricDate(new Date());
+
+    await prisma.$transaction(async (tx) => {
+      const existing = await tx.storyFollow.findUnique({
+        where: {
+          userId_storyId: {
+            userId: currentUser.profile.userId,
+            storyId: story.id,
+          },
+        },
+      });
+
+      if (existing) {
+        return;
+      }
+
+      await tx.storyFollow.create({
+        data: {
+          userId: currentUser.profile.userId,
+          storyId: story.id,
+        },
+      });
+
+      await tx.storyMetricDaily.upsert({
+        where: {
+          storyId_metricDate: {
+            storyId: story.id,
+            metricDate,
+          },
+        },
+        create: {
+          storyId: story.id,
+          metricDate,
+          follows: 1,
+        },
+        update: {
+          follows: {
+            increment: 1,
+          },
+        },
+      });
+    });
+
+    return this.getReaderStoryState(currentUser, authorSlug, storySlug);
+  }
+
+  async unfollowStory(currentUser: CurrentUserContext, authorSlug: string, storySlug: string) {
+    const story = await this.requirePublishedStoryBySlug(authorSlug, storySlug);
+
+    await prisma.storyFollow.deleteMany({
+      where: {
+        userId: currentUser.profile.userId,
+        storyId: story.id,
+      },
+    });
+
+    return this.getReaderStoryState(currentUser, authorSlug, storySlug);
+  }
+
+  async getReaderAuthorState(currentUser: CurrentUserContext, authorSlug: string) {
+    const author = await this.requirePublicAuthorBySlug(authorSlug);
+    const follow = await prisma.authorFollow.findUnique({
+      where: {
+        userId_authorId: {
+          userId: currentUser.profile.userId,
+          authorId: author.id,
+        },
+      },
+    });
+
+    return {
+      state: {
+        authorFollowed: Boolean(follow),
+      },
+    };
+  }
+
+  async followAuthor(currentUser: CurrentUserContext, authorSlug: string) {
+    const author = await this.requirePublicAuthorBySlug(authorSlug);
+
+    await prisma.authorFollow.upsert({
+      where: {
+        userId_authorId: {
+          userId: currentUser.profile.userId,
+          authorId: author.id,
+        },
+      },
+      update: {},
+      create: {
+        userId: currentUser.profile.userId,
+        authorId: author.id,
+      },
+    });
+
+    return this.getReaderAuthorState(currentUser, authorSlug);
+  }
+
+  async unfollowAuthor(currentUser: CurrentUserContext, authorSlug: string) {
+    const author = await this.requirePublicAuthorBySlug(authorSlug);
+
+    await prisma.authorFollow.deleteMany({
+      where: {
+        userId: currentUser.profile.userId,
+        authorId: author.id,
+      },
+    });
+
+    return this.getReaderAuthorState(currentUser, authorSlug);
+  }
+
+  async updateReadingProgress(
+    currentUser: CurrentUserContext,
+    authorSlug: string,
+    storySlug: string,
+    chapterSlug: string,
+    input: ReadingProgressInput,
+  ) {
+    const chapter = await this.requireReadableChapterBySlug(
+      authorSlug,
+      storySlug,
+      chapterSlug,
+      currentUser,
+    );
+    const now = new Date();
+    const metricDate = toMetricDate(now);
+    const progressPercent = Number(input.progressPercent.toFixed(2));
+    const completed = input.completed || progressPercent >= 100;
+    const lastPosition = toJsonInput(input.lastPosition);
+
+    const progress = await prisma.$transaction(async (tx) => {
+      const existing = await tx.readingProgress.findUnique({
+        where: {
+          userId_chapterId: {
+            userId: currentUser.profile.userId,
+            chapterId: chapter.id,
+          },
+        },
+      });
+
+      const isUniqueViewToday = !existing || !isSameMetricDate(existing.lastReadAt, now);
+      const completedNow = completed && !existing?.completed;
+
+      const nextProgress = await tx.readingProgress.upsert({
+        where: {
+          userId_chapterId: {
+            userId: currentUser.profile.userId,
+            chapterId: chapter.id,
+          },
+        },
+        update: {
+          completed,
+          lastPosition,
+          lastReadAt: now,
+          progressPercent,
+        },
+        create: {
+          chapterId: chapter.id,
+          completed,
+          lastPosition,
+          lastReadAt: now,
+          progressPercent,
+          storyId: chapter.story.id,
+          userId: currentUser.profile.userId,
+        },
+      });
+
+      await tx.libraryItem.upsert({
+        where: {
+          userId_storyId: {
+            userId: currentUser.profile.userId,
+            storyId: chapter.story.id,
+          },
+        },
+        update: {
+          status: completed ? "completed" : "reading",
+        },
+        create: {
+          userId: currentUser.profile.userId,
+          storyId: chapter.story.id,
+          status: completed ? "completed" : "reading",
+        },
+      });
+
+      if (isUniqueViewToday) {
+        await tx.chapterMetricDaily.upsert({
+          where: {
+            chapterId_metricDate: {
+              chapterId: chapter.id,
+              metricDate,
+            },
+          },
+          create: {
+            chapterId: chapter.id,
+            metricDate,
+            avgProgressPercent: progressPercent,
+            uniqueReaders: 1,
+            views: 1,
+          },
+          update: {
+            uniqueReaders: {
+              increment: 1,
+            },
+            views: {
+              increment: 1,
+            },
+          },
+        });
+
+        await tx.storyMetricDaily.upsert({
+          where: {
+            storyId_metricDate: {
+              storyId: chapter.story.id,
+              metricDate,
+            },
+          },
+          create: {
+            storyId: chapter.story.id,
+            metricDate,
+            uniqueReaders: 1,
+            views: 1,
+          },
+          update: {
+            uniqueReaders: {
+              increment: 1,
+            },
+            views: {
+              increment: 1,
+            },
+          },
+        });
+      }
+
+      if (completedNow) {
+        await tx.chapterMetricDaily.upsert({
+          where: {
+            chapterId_metricDate: {
+              chapterId: chapter.id,
+              metricDate,
+            },
+          },
+          create: {
+            chapterId: chapter.id,
+            metricDate,
+            avgProgressPercent: progressPercent,
+            completions: 1,
+          },
+          update: {
+            completions: {
+              increment: 1,
+            },
+          },
+        });
+
+        await tx.storyMetricDaily.upsert({
+          where: {
+            storyId_metricDate: {
+              storyId: chapter.story.id,
+              metricDate,
+            },
+          },
+          create: {
+            chapterCompletions: 1,
+            metricDate,
+            storyId: chapter.story.id,
+          },
+          update: {
+            chapterCompletions: {
+              increment: 1,
+            },
+          },
+        });
+      }
+
+      return nextProgress;
+    });
+
+    return {
+      progress: {
+        chapterId: progress.chapterId,
+        completed: progress.completed,
+        lastReadAt: progress.lastReadAt,
+        progressPercent: Number(progress.progressPercent),
+        storyId: progress.storyId,
+      },
+    };
+  }
+
   async evaluateChapterAccess(input: {
     chapter: {
       status: string;
@@ -775,6 +1344,102 @@ export class StoryService {
     }
 
     return { allowed: false, reason: "not_subscribed" };
+  }
+
+  private async requirePublicAuthorBySlug(authorSlug: string) {
+    const author = await prisma.authorProfile.findUnique({
+      where: { slug: authorSlug },
+      select: {
+        id: true,
+        slug: true,
+        userId: true,
+      },
+    });
+
+    if (!author) {
+      throw new NotFoundException("Author not found.");
+    }
+
+    return author;
+  }
+
+  private async requirePublishedStoryBySlug(authorSlug: string, storySlug: string) {
+    const story = await prisma.story.findFirst({
+      where: {
+        slug: storySlug,
+        author: { slug: authorSlug },
+        publicationStatus: "published",
+        deletedAt: null,
+      },
+      include: {
+        author: {
+          include: {
+            userProfile: {
+              select: {
+                userId: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!story) {
+      throw new NotFoundException("Story not found.");
+    }
+
+    return story;
+  }
+
+  private async requireReadableChapterBySlug(
+    authorSlug: string,
+    storySlug: string,
+    chapterSlug: string,
+    currentUser: CurrentUserContext,
+  ) {
+    const chapter = await prisma.chapter.findFirst({
+      where: {
+        slug: chapterSlug,
+        story: {
+          slug: storySlug,
+          author: { slug: authorSlug },
+          publicationStatus: "published",
+          deletedAt: null,
+        },
+      },
+      include: {
+        story: {
+          include: {
+            author: {
+              include: {
+                userProfile: {
+                  select: {
+                    userId: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!chapter) {
+      throw new NotFoundException("Chapter not found.");
+    }
+
+    const access = await this.evaluateChapterAccess({
+      chapter,
+      now: new Date(),
+      viewerRole: currentUser.profile.role as UserRole,
+      viewerUserId: currentUser.profile.userId,
+    });
+
+    if (!access.allowed) {
+      throw new ForbiddenException("This chapter is not available to this reader.");
+    }
+
+    return chapter;
   }
 
   private async requireAuthorProfile(userId: string) {
@@ -1152,4 +1817,24 @@ function deriveUpdatedChapterStatus(
   }
 
   return input.earlyAccessAt || input.publicAt ? "scheduled" : "draft";
+}
+
+function toMetricDate(input: Date) {
+  return new Date(Date.UTC(input.getUTCFullYear(), input.getUTCMonth(), input.getUTCDate()));
+}
+
+function isSameMetricDate(left: Date, right: Date) {
+  return (
+    left.getUTCFullYear() === right.getUTCFullYear() &&
+    left.getUTCMonth() === right.getUTCMonth() &&
+    left.getUTCDate() === right.getUTCDate()
+  );
+}
+
+function toJsonInput(value: ReadingProgressInput["lastPosition"]) {
+  if (!value) {
+    return Prisma.JsonNull;
+  }
+
+  return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 }
