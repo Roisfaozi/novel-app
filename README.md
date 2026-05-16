@@ -112,6 +112,28 @@ packages/
 - The Better Auth route in `apps/web` has its own auth-focused rate limit to protect login and registration endpoints.
 - Next.js responses ship baseline browser security headers through `next.config.ts`.
 
+## Container Images
+
+API and worker Dockerfiles now live in:
+- `apps/api/Dockerfile`
+- `apps/worker/Dockerfile`
+
+Build commands:
+
+```bash
+docker build -f apps/api/Dockerfile -t novelhive-api .
+docker build -f apps/worker/Dockerfile -t novelhive-worker .
+```
+
+Run commands:
+
+```bash
+docker run --env-file .env -p 3001:3001 novelhive-api
+docker run --env-file .env novelhive-worker
+```
+
+These images build from the workspace root so shared packages remain available during `pnpm --filter` builds.
+
 ## Documentation
 
 - [DESIGN.md](./DESIGN.md) — UI/product design source of truth

@@ -1,0 +1,17 @@
+.git
+.gitignore
+.husky
+.turbo
+.next
+dist
+coverage
+node_modules
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/*.tsbuildinfo
+.env
+.env.local
+.env.production.local
+pnpm-debug.log
