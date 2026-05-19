@@ -198,7 +198,30 @@
 - `pnpm typecheck`: ✅ pass
 - `pnpm build`: ✅ pass
 - `pnpm db:migrate`: ⚪ reached Prisma with the correct `DATABASE_URL`, then failed because PostgreSQL is not running
-- `pnpm db:seed`: ⚪ seed runner starts cleanly, then fails because PostgreSQL is not running
+
+## Session 7 — 2026-05-18
+
+**Agent:** AI coding agent
+**Phase:** 5 — Public Page Specification
+
+### Completed
+
+- Created a detailed root `DESIGN.md` section for public landing, genre, tag, search, story, chapter, author, auth, static, and error pages.
+- Documented Google Stitch unavailability and marked Stitch design status as pending in the design spec.
+
+### Validation Results
+
+- `DESIGN.md` updated with full public page specs and shared component contract notes.
+
+### Key Decisions
+
+- Use a text-first design spec fallback until Stitch access is restored.
+- Keep public pages server-rendered and aligned with existing `apps/web` routes and `packages/ui` components.
+
+### Acceptance Snapshot
+
+- ✅ Public page design spec exists in root `DESIGN.md`.
+- ⚠️ Google Stitch could not be reached; pending stitch implementation marker recorded.- `pnpm db:seed`: ⚪ seed runner starts cleanly, then fails because PostgreSQL is not running
 
 ### Key Decisions
 
@@ -585,6 +608,40 @@
 
 - ✅ The API package now reaches the compiled entrypoint with local `@app/*` runtime resolution aligned to built artifacts
 - ✅ Phase 12 container and runtime docs now match the actual API production entrypoint
+
+## Session 13 — 2026-05-18
+
+**Agent:** AI coding agent
+**Phase:** 12 — Browser-Level E2E Tests
+
+### Completed
+
+- Added Playwright configuration with Chromium, ESM module resolution, and dev server orchestration
+- Created browser smoke tests for login and register pages under e2e/auth.spec.ts
+- Installed Playwright Chromium binaries and fixed auth page selector labels
+- Added `pnpm test:e2e` root script for browser test execution
+- Validated E2E smoke tests pass on both auth pages
+
+### Validation Results
+
+- `pnpm test:e2e`: ✅ pass (2/2 tests, 6.0s)
+- Playwright Chromium install: ✅ success (113.2 MiB)
+- Login page smoke test: ✅ renders all required elements
+- Register page smoke test: ✅ renders all required form fields with correct labels
+
+### Key Decisions
+
+- Playwright dev server orchestration starts Next.js on demand for test runs
+- Use exact label matching for register page password fields to disambiguate "Password" vs "Confirm password"
+- Browser tests run in headless Chrome with screenshots/videos saved on failure
+- Repository-level test:e2e script for consistency across tooling
+
+### Acceptance Snapshot
+
+- ✅ E2E browser smoke tests now pass for authentication pages
+- ✅ Playwright configuration is production-ready with proper dev server setup
+- ✅ Phase 12 compliance now includes browser-level testability and smoke coverage
+- ⚠️ Full user journey coverage (publish, read, library, follows) remains future work for runtime validation
 - ⚠️ End-to-end API startup still depends on environment variables and local PostgreSQL availability
 
 ## Session 19 — 2026-05-17
@@ -695,6 +752,7 @@
 
 - `pnpm --filter @app/api test`: ✅ pass
 - `pnpm test`: ✅ pass
+
 - `pnpm lint`: ✅ pass
 - `pnpm build`: ✅ pass
 - `pnpm typecheck`: ✅ pass
@@ -738,3 +796,29 @@
 - ✅ Phase 12 now includes passing API integration coverage beyond unit tests
 - ✅ The API test runner can execute decorated Nest controllers reliably through `tsx`
 - ⚠️ Browser-level E2E and full HTTP acceptance still require a shell with socket access plus PostgreSQL and Docker availability
+
+## Session 24 — 2026-05-18
+
+**Agent:** AI coding agent
+**Phase:** 12 — Repo Build Validation
+
+### Completed
+
+- Ran `pnpm build` successfully for `@app/web`, `@app/api`, and `@app/worker`
+- Confirmed the existing progress docs accurately reflect Phase 9-12 statuses and build readiness
+- Updated `docs/progress/checklist.md`, `docs/progress/handoff.md`, and `docs/progress/session-log.md` with the current validation status
+
+### Validation Results
+
+- `pnpm build`: ✅ pass
+
+### Key Decisions
+
+- Treat build validation as a separate Phase 12 completion step for documentation accuracy
+- Keep `pnpm build` as the primary repo-wide validation signal until environment-bound runtime tests can run
+
+### Acceptance Snapshot
+
+- ✅ Monorepo package build validation is confirmed on 2026-05-18
+- ✅ Public progress docs now include this latest validation milestone
+- ⚠️ Runtime and E2E acceptance remain blocked by local PostgreSQL, Redis, and browser socket availability

@@ -32,3 +32,5 @@ packages/database/prisma/*.db
 *.log
 npm-debug.log*
 pnpm-debug.log*
+test-results
+playwright-report/

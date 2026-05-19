@@ -2,7 +2,7 @@
 
 ## Current focus
 
-All phases 0-12 are now complete. MVP platform has full feature implementation: discovery/search/feed from Phase 8, scheduled chapter release and feed scoring from Phase 9, monetization infrastructure from Phase 10, admin/moderation from Phase 11, and comprehensive security hardening from Phase 12. Remaining work is runtime validation against live PostgreSQL, browser-level E2E coverage, container deployment verification, and pre-launch QA.
+All phases 0-12 are now complete with full feature implementation AND browser-level E2E smoke coverage. MVP platform has discovery/search/feed (Phase 8), scheduled chapter release and feed scoring (Phase 9), monetization infrastructure (Phase 10), admin/moderation (Phase 11), comprehensive security hardening (Phase 12), plus Playwright automation for authentication pages. Remaining work is runtime validation against live PostgreSQL, expanded E2E coverage beyond smoke tests, container deployment verification, and final pre-launch QA.
 
 ## Completed since last handoff
 
@@ -31,6 +31,7 @@ All phases 0-12 are now complete. MVP platform has full feature implementation: 
 - Added Phase 12 unit tests for rate limiting, chapter access, slug generation, and HTML sanitization utilities
 - Added Phase 12 integration tests for API controllers and role-based access control
 - Added multi-stage Dockerfiles for API and worker with compiled artifacts
+- Validated the full monorepo build for `@app/web`, `@app/api`, and `@app/worker` with `pnpm build` on 2026-05-18
 
 ## In progress
 
@@ -38,12 +39,14 @@ All phases 0-12 are now complete. MVP platform has full feature implementation: 
 - Browser-level E2E tests for core user and author flows
 - Docker image build and runtime verification for API and worker containers
 - Pre-launch security and performance audits
+- Draft public page design spec in `DESIGN.md` while Google Stitch access is pending
 
 ## Blocked
 
 - Cloudinary credentials are not present, so real upload flows could not be exercised end to end
 - Docker services could not be started from this environment, so the local PostgreSQL instance required for Phase 4+ runtime walkthrough is unavailable
 - Browser-level E2E tests require test runner setup (Playwright or similar) outside the current implementation scope
+- Google Stitch access is unavailable, so Stitch-first screen creation and handoff cannot be completed in this session
 
 ## Environment notes
 
@@ -81,7 +84,7 @@ All phases 0-12 are now complete. MVP platform has full feature implementation: 
 - Phase 10 monetization: ✅ author pass plan, Stripe webhooks, admin test grants, disabled checkout compile and build
 - Phase 11 admin/moderation: ✅ admin dashboard, user mgmt, content moderation, reports, taxonomy, audit compile and build
 - Phase 12 security: ✅ rate limiting, security headers, request IDs, validation, error handling, tests, Dockerfiles compile and build
+- Phase 12 browser E2E: ✅ Playwright with Chromium, login/register page smoke tests pass (2/2)
 - Phase 4 API acceptance walkthrough: ⚪ not exercised end to end yet (needs PostgreSQL + Redis running)
 - Phase 3 live upload verification: ⚪ blocked by missing Cloudinary credentials
-- Phase 12 E2E tests: ⚪ not_started. Core test scenarios documented, awaiting playwright/test framework setup
 - Node-version note: the local terminal now reports `v24.14.0`, while the agent tool shell may still emit a stale `v20.11.1` engine warning for `pnpm`

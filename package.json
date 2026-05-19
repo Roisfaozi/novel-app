@@ -16,6 +16,7 @@
     "check:fix": "biome check --write .",
     "typecheck": "turbo typecheck",
     "test": "turbo test",
+    "test:e2e": "playwright test",
     "db:migrate": "turbo db:migrate --filter=@app/database",
     "db:seed": "turbo db:seed --filter=@app/database",
     "prepare": "husky"
