@@ -13,7 +13,7 @@
 | P0-009  | Foundation       | Create shared packages                        | done   | agent | config, contracts, logger, database, auth, media, emails                                               | 2026-05-16   |
 | P0-010  | Foundation       | Add turbo.json tasks                          | done   | agent | dev, build, lint, typecheck, test, db:migrate, db:seed                                                 | 2026-05-16   |
 | P0-011  | Foundation       | Add Docker Compose                            | done   | agent | PostgreSQL 16 + Redis 7 with healthchecks                                                              | 2026-05-16   |
-| P0-012  | Foundation       | Add .env.example                              | done   | agent | All required env vars documented                                                                       | 2026-05-16   |
+| P0-012  | Foundation       | Add .env.example                              | done   | agent | Root and per-app env examples now document local setup for web, api, and worker                       | 2026-05-19   |
 | P0-013  | Foundation       | Add README                                    | done   | agent | README.md with full setup instructions                                                                 | 2026-05-16   |
 | P0-014  | Foundation       | Validate pnpm install                         | done   | agent | pnpm install works, builds pending                                                                     | 2026-05-16   |
 | P0-015  | Foundation       | Validate pnpm build                           | done   | agent | 3/3 tasks build successfully                                                                           | 2026-05-16   |
@@ -87,9 +87,9 @@
 | P12-004 | QA/Launch        | Security headers                              | done   | agent | API and Next responses now send baseline security headers and stricter CORS handling                   | 2026-05-17   |
 | P12-005 | QA/Launch        | Unit tests                                    | done   | agent | Node 24 unit tests now cover rate limiting, chapter access, slug and HTML utils, and worker scheduling | 2026-05-17   |
 | P12-006 | QA/Launch        | Integration tests                             | done   | agent | API controller and role-guard integration tests now cover validation and admin access                  | 2026-05-17   |
-| P12-007 | QA/Launch        | E2E tests                                     | done   | agent | Playwright configured with login and register page smoke tests; 2/2 tests passing                      | 2026-05-18   |
+| P12-007 | QA/Launch        | E2E tests                                     | needs_review | agent | Auth smoke passed locally and one lifecycle spec now covers author, reader, admin, and worker flows | 2026-05-19   |
 | P12-008 | QA/Launch        | Dockerfiles                                   | done   | agent | Dockerfiles are multi-stage and API plus worker now boot compiled workspace artifacts                  | 2026-05-17   |
 | P12-009 | QA/Launch        | Error handling and logs                       | done   | agent | API errors use request IDs and shared logger runtime no longer fails on circular imports               | 2026-05-17   |
 | P12-010 | QA/Launch        | Error tracking hooks                          | done   | agent | Shared error-tracking hook now captures API exceptions with optional SENTRY_DSN context                | 2026-05-17   |
 | P12-011 | QA/Launch        | Validate Phase 9-12 build                     | done   | agent | Repository package build validated with pnpm build on 2026-05-18                                       | 2026-05-18   |
-| P12-012 | QA/Launch        | Browsers and E2E orchestration                | done   | agent | Playwright installed with Chromium; dev server setup supports browser test automation                  | 2026-05-18   |
+| P12-012 | QA/Launch        | Browsers and E2E orchestration                | done   | agent | Workspace-local Playwright browser cache and local web server startup were validated in the user shell | 2026-05-19   |

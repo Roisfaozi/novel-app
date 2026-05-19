@@ -797,6 +797,33 @@
 - ✅ The API test runner can execute decorated Nest controllers reliably through `tsx`
 - ⚠️ Browser-level E2E and full HTTP acceptance still require a shell with socket access plus PostgreSQL and Docker availability
 
+## Session 23 — 2026-05-19
+
+**Agent:** AI coding agent
+**Phase:** 12 — E2E Sanity Check and Progress Correction
+
+### Completed
+
+- Re-audited Playwright evidence in the repo and confirmed the current E2E surface is limited to auth-page smoke specs
+- Updated the root package scripts to keep Playwright browser binaries in a workspace-local `.playwright-browsers` path
+- Corrected progress docs so Phase 12 E2E status is no longer marked done without executable browser evidence
+- Added a blocker entry for missing local Playwright browser binaries and clarified the remaining runtime requirements
+- Verified that Playwright browser download currently fails on DNS resolution and that the web dev server cannot bind `127.0.0.1:3000` inside this sandbox
+
+### Validation Results
+
+- `pnpm test:e2e:install`: ❌ fails with `getaddrinfo ENOTFOUND cdn.playwright.dev`
+- `pnpm test:e2e`: ❌ fails because the Playwright-managed web server cannot listen on `127.0.0.1:3000` in this sandbox
+
+### Key Decisions
+
+- Prefer honest `blocked` status for browser E2E until Chromium is installed locally and the app can run against the required runtime services
+
+### Acceptance Snapshot
+
+- ✅ The repo now contains Playwright config and auth smoke specs
+- ⚠️ Phase 12 browser E2E acceptance is still blocked until local browser binaries and runtime services are available
+
 ## Session 24 — 2026-05-18
 
 **Agent:** AI coding agent
@@ -822,3 +849,38 @@
 - ✅ Monorepo package build validation is confirmed on 2026-05-18
 - ✅ Public progress docs now include this latest validation milestone
 - ⚠️ Runtime and E2E acceptance remain blocked by local PostgreSQL, Redis, and browser socket availability
+
+## Session 25 — 2026-05-19
+
+**Agent:** AI coding agent
+**Phase:** 12 — Local Runtime Proof and Lifecycle E2E Authoring
+
+### Completed
+
+- Recorded the user-shell proof that Docker services, Prisma migrate, Prisma seed, Playwright browser install, and Playwright auth smoke execution all work locally
+- Added `e2e/helpers.ts` for reusable registration, onboarding, story creation, DB cleanup, role elevation, worker-cycle execution, and authenticated API assertions
+- Added `e2e/core-flows.spec.ts` as one serial lifecycle spec covering author onboarding, story and chapter creation, scheduled early-access release, reader save and progress flows, admin grants, worker promotion, and admin chapter blocking
+- Updated the progress docs to move browser orchestration from blocked to validated locally and to mark the new lifecycle E2E coverage as `needs_review`
+- Reverted the custom web env launcher and replaced it with per-app `.env.example` files for `web`, `api`, and `worker`
+
+### Validation Results
+
+- `pnpm lint`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+- `pnpm test`: ✅ pass
+- `PLAYWRIGHT_BROWSERS_PATH=.playwright-browsers pnpm exec playwright test --list`: ✅ pass
+- User local shell: `docker compose -f infra/docker-compose.yml up -d`: ✅ pass
+- User local shell: `pnpm db:migrate`: ✅ pass
+- User local shell: `pnpm db:seed`: ✅ pass
+- User local shell: `pnpm test:e2e:install`: ✅ pass
+- User local shell: `pnpm test:e2e`: ✅ pass (2 auth smoke specs)
+
+### Key Decisions
+
+- Treat the new lifecycle Playwright spec as the main acceptance bridge for the remaining reader, admin, and worker flows because the public prose pages are still rendered from fixtures while reader state is backed by live APIs
+
+### Acceptance Snapshot
+
+- ✅ Local infrastructure and Playwright setup are now proven outside the agent sandbox
+- ✅ The repo now contains browser automation for both auth smoke and a broader author-reader-admin-worker lifecycle
+- ⚠️ The lifecycle spec still needs to be executed from the local terminal before Phase 12 can be marked done

@@ -301,20 +301,28 @@ A responsive, SEO-friendly MVP web novel platform for reading, publishing, and d
 
 ### Environment Setup
 
-1. **Create `.env` from template:**
+1. **Create the root `.env` from template:**
 
    ```bash
    cp .env.example .env
    ```
 
-2. **Edit `.env` with local values:**
+2. **Create per-app env files when running each app directly:**
+
+   ```bash
+   cp apps/web/.env.example apps/web/.env.local
+   cp apps/api/.env.example apps/api/.env
+   cp apps/worker/.env.example apps/worker/.env
+   ```
+
+3. **Edit the env files with local values:**
 
    ```bash
    # Core config (must have values)
    DATABASE_URL=postgresql://app:app@localhost:5433/webnovel
    BETTER_AUTH_SECRET=your-secret-key-at-least-32-chars
-   BETTER_AUTH_URL=http://localhost:3000
-   WEB_APP_URL=http://localhost:3000
+   BETTER_AUTH_URL=http://127.0.0.1:3000
+   WEB_APP_URL=http://127.0.0.1:3000
    API_BASE_URL=http://localhost:3001
 
    # Optional: Google OAuth
@@ -611,26 +619,29 @@ pnpm --filter @app/api test
 - ✅ 4 config tests (rate-limiting)
 - ✅ 12 API integration tests (controllers, guards, utils, sanitization)
 - ✅ 1 worker test (feed score calculation)
-- ✅ 2 E2E smoke tests (auth pages)
-- **Total: 17/17 passing**
+- ⚪ 2 Playwright auth smoke specs plus 1 lifecycle spec exist, but the lifecycle flow still needs local browser execution against live services
+- **Total: unit and integration suites passing; broader browser E2E still depends on local runtime setup**
 
 **E2E Browser Tests (Playwright):**
 
 ```bash
-# Install Chromium before running browser tests
-pnpm exec playwright install chromium
+# Install Chromium into the workspace-local browser cache before running browser tests
+pnpm test:e2e:install
 
 # Run all E2E tests
 pnpm test:e2e
 
 # Run with UI
-pnpm exec playwright test --ui
+PLAYWRIGHT_BROWSERS_PATH=.playwright-browsers pnpm exec playwright test --ui
 
 # Debug mode
-pnpm exec playwright test --debug
+PLAYWRIGHT_BROWSERS_PATH=.playwright-browsers pnpm exec playwright test --debug
 
 # Specific test file
-pnpm exec playwright test e2e/auth.spec.ts
+PLAYWRIGHT_BROWSERS_PATH=.playwright-browsers pnpm exec playwright test e2e/auth.spec.ts
+
+# Lifecycle acceptance flow
+PLAYWRIGHT_BROWSERS_PATH=.playwright-browsers pnpm exec playwright test e2e/core-flows.spec.ts
 ```
 
 **Writing Tests:**
@@ -1121,7 +1132,7 @@ curl -X POST http://localhost:3001/api/reading-progress \
 - **Cause:** Chromium not downloaded
 - **Fix:**
   ```bash
-  pnpm exec playwright install chromium
+  pnpm test:e2e:install
   ```
 
 **Error: `Test timeout`**

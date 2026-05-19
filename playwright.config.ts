@@ -18,7 +18,8 @@ const config: PlaywrightTestConfig = {
     viewport: { width: 1280, height: 800 },
   },
   webServer: {
-    command: 'pnpm --filter @app/web -- dev --hostname 127.0.0.1 --port 3000',
+    command:
+      'BETTER_AUTH_URL=http://127.0.0.1:3000 WEB_APP_URL=http://127.0.0.1:3000 BETTER_AUTH_TRUSTED_ORIGINS=http://127.0.0.1:3000,http://localhost:3000 pnpm --filter @app/web -- dev --hostname 127.0.0.1 --port 3000',
     port: 3000,
     timeout: 120_000,
     reuseExistingServer: false,

@@ -16,7 +16,8 @@
     "check:fix": "biome check --write .",
     "typecheck": "turbo typecheck",
     "test": "turbo test",
-    "test:e2e": "playwright test",
+    "test:e2e": "mkdir -p .playwright-browsers/.links && PLAYWRIGHT_BROWSERS_PATH=.playwright-browsers playwright test",
+    "test:e2e:install": "mkdir -p .playwright-browsers/.links && PLAYWRIGHT_BROWSERS_PATH=.playwright-browsers playwright install chromium",
     "db:migrate": "turbo db:migrate --filter=@app/database",
     "db:seed": "turbo db:seed --filter=@app/database",
     "prepare": "husky"

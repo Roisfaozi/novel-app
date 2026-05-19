@@ -2,7 +2,7 @@
 
 ## Current focus
 
-All phases 0-12 are now complete with full feature implementation AND browser-level E2E smoke coverage. MVP platform has discovery/search/feed (Phase 8), scheduled chapter release and feed scoring (Phase 9), monetization infrastructure (Phase 10), admin/moderation (Phase 11), comprehensive security hardening (Phase 12), plus Playwright automation for authentication pages. Remaining work is runtime validation against live PostgreSQL, expanded E2E coverage beyond smoke tests, container deployment verification, and final pre-launch QA.
+Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis startup is now proven, and Playwright browser setup is locally validated. The remaining acceptance work is to run the new lifecycle E2E spec in a normal terminal, verify container builds and startup, and close the last Cloudinary runtime gap.
 
 ## Completed since last handoff
 
@@ -32,11 +32,16 @@ All phases 0-12 are now complete with full feature implementation AND browser-le
 - Added Phase 12 integration tests for API controllers and role-based access control
 - Added multi-stage Dockerfiles for API and worker with compiled artifacts
 - Validated the full monorepo build for `@app/web`, `@app/api`, and `@app/worker` with `pnpm build` on 2026-05-18
+- Moved Playwright browser downloads to a workspace-local `.playwright-browsers` path through package scripts
+- Verified from the user shell that `docker compose -f infra/docker-compose.yml up -d`, `pnpm db:migrate`, and `pnpm db:seed` all pass locally on 2026-05-19
+- Verified from the user shell that `pnpm test:e2e:install` and `pnpm test:e2e` both run locally, with 2/2 auth smoke tests passing
+- Added a serial Playwright lifecycle spec that covers author onboarding, story creation, chapter publishing and scheduling, reader save and progress, admin grants, worker promotion, and admin chapter blocking
+- Added E2E helper utilities for DB cleanup, role elevation, worker-cycle execution, and authenticated API assertions
+- Removed the custom web env bootstrap script and added per-app `.env.example` files for `apps/web`, `apps/api`, and `apps/worker`
 
 ## In progress
 
-- Live PostgreSQL and Redis container service startup for runtime integration testing
-- Browser-level E2E tests for core user and author flows
+- Executable browser-level E2E validation of the new lifecycle spec from a local terminal
 - Docker image build and runtime verification for API and worker containers
 - Pre-launch security and performance audits
 - Draft public page design spec in `DESIGN.md` while Google Stitch access is pending
@@ -44,25 +49,24 @@ All phases 0-12 are now complete with full feature implementation AND browser-le
 ## Blocked
 
 - Cloudinary credentials are not present, so real upload flows could not be exercised end to end
-- Docker services could not be started from this environment, so the local PostgreSQL instance required for Phase 4+ runtime walkthrough is unavailable
-- Browser-level E2E tests require test runner setup (Playwright or similar) outside the current implementation scope
 - Google Stitch access is unavailable, so Stitch-first screen creation and handoff cannot be completed in this session
+- The agent sandbox still cannot self-run browser E2E or Docker startup, so local terminal evidence must remain the source of truth for those steps
 
 ## Environment notes
 
 - The user's local terminal now resolves `node` as `v24.14.0` and manual `pnpm typecheck` runs without the earlier Node 20 engine warning
+- The user's local terminal also proved PostgreSQL, Redis, migrations, seeding, Playwright install, and Playwright auth smoke execution on 2026-05-19
 - The agent tool shell can still report `v20.11.1` for `pnpm` engine checks because its execution context may inherit an older standalone `pnpm` runtime
 - Treat the local terminal as the source of truth for final Node-version signoff unless the same warning reproduces outside the agent tool
 
 ## Next recommended actions
 
-1. Start Docker services and rerun `pnpm db:migrate` plus `pnpm db:seed` for live runtime testing
-2. Exercise all Phase 5-12 flows against the seeded database: author profile, story, chapter, library, follows, feed, admin moderation
-3. Verify worker scheduling works correctly for chapter releases and feed scoring
-4. Add browser-level E2E tests for core user journeys (register, read, save, follow, publish)
-5. Build and test Docker images for API and worker deployments
-6. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover` uploads
-7. Run final security audit and rate-limiting verification
+1. Run `pnpm test:e2e e2e/core-flows.spec.ts` from the local terminal and fix any real runtime regressions it surfaces
+2. Exercise the remaining Phase 5-12 flows against the seeded database, especially search/feed sorting, admin report handling, and monetization-disabled responses
+3. Build and test Docker images for API and worker deployments
+4. Copy the new per-app env example files into real local env files before running the web, api, or worker apps directly
+5. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover` uploads
+6. Run final security audit and rate-limiting verification
 
 ## Validation run
 
@@ -70,9 +74,9 @@ All phases 0-12 are now complete with full feature implementation AND browser-le
 - `pnpm lint`: ✅ pass (123 files checked)
 - `pnpm typecheck`: ✅ pass (11/11 tasks successful)
 - `pnpm build`: ✅ pass (3/3 tasks successful with Next.js Better Auth warnings)
-- `pnpm db:migrate`: ⚪ repo env loading fixed, but PostgreSQL is not running locally
-- `pnpm db:seed`: ⚪ repo seed runner works, but PostgreSQL is not running locally
-- `pnpm test`: ⚪ no test runner configured; unit tests compile
+- `pnpm db:migrate`: ✅ pass in the user's local terminal on 2026-05-19
+- `pnpm db:seed`: ✅ pass in the user's local terminal on 2026-05-19
+- `pnpm test`: ✅ pass
 - Phase 5 public route build: ✅ homepage, author, story, chapter, genre, tag, search, and sitemap compile successfully
 - Phase 6 dashboard route build: ✅ dashboard overview, onboarding, stories, chapters, analytics, and monetization routes compile successfully
 - Phase 6 chapter editor build: ✅ create and edit chapter routes compile with the restricted TipTap editor
@@ -84,7 +88,10 @@ All phases 0-12 are now complete with full feature implementation AND browser-le
 - Phase 10 monetization: ✅ author pass plan, Stripe webhooks, admin test grants, disabled checkout compile and build
 - Phase 11 admin/moderation: ✅ admin dashboard, user mgmt, content moderation, reports, taxonomy, audit compile and build
 - Phase 12 security: ✅ rate limiting, security headers, request IDs, validation, error handling, tests, Dockerfiles compile and build
-- Phase 12 browser E2E: ✅ Playwright with Chromium, login/register page smoke tests pass (2/2)
-- Phase 4 API acceptance walkthrough: ⚪ not exercised end to end yet (needs PostgreSQL + Redis running)
+- `pnpm test:e2e:install`: ✅ pass in the user's local terminal on 2026-05-19
+- `pnpm test:e2e`: ✅ pass in the user's local terminal on 2026-05-19 for the 2 auth smoke tests
+- `playwright test --list`: ✅ pass in the agent shell; the auth smoke specs plus the new lifecycle spec all register cleanly
+- Phase 12 browser E2E: ⚪ auth smoke is proven locally, and the lifecycle spec is authored but still needs local execution
+- Phase 4 API acceptance walkthrough: ⚪ database services now run locally, but the new lifecycle spec still needs to be executed end to end
 - Phase 3 live upload verification: ⚪ blocked by missing Cloudinary credentials
 - Node-version note: the local terminal now reports `v24.14.0`, while the agent tool shell may still emit a stale `v20.11.1` engine warning for `pnpm`
