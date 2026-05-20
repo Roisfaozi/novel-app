@@ -218,6 +218,35 @@
 - Use a text-first design spec fallback until Stitch access is restored.
 - Keep public pages server-rendered and aligned with existing `apps/web` routes and `packages/ui` components.
 
+## Session 8 — 2026-05-19
+
+**Agent:** AI coding agent
+**Phase:** 12 — E2E Acceptance Follow-up
+
+### Completed
+
+- Fixed the missing `expect` import in `e2e/helpers.ts` so logout assertions can run during lifecycle Playwright flows
+- Added ignore rules for `apps/*/.env` and `apps/*/.env.local` to keep the new per-app local env files out of git status
+- Preserved direct env injection in `playwright.config.ts` so the web server can boot against the local PostgreSQL test database during E2E runs
+- Updated Playwright to start both `@app/api` and `@app/web`, and aligned the browser plus API host to `127.0.0.1`
+- Made author onboarding E2E failures surface the real form error message instead of only a redirect timeout
+- Replaced `@app/api` dev startup with `tsx watch src/main.ts` so local E2E no longer looks for `apps/api/dist/main`
+- Added `@app/api` `dev:e2e` so Playwright can boot the API without `tsx` watch-mode IPC
+- Exposed non-production API exception messages so local browser E2E now reports the underlying 500 cause directly
+- Switched Playwright API startup to `build` plus `start:prod` after confirming the `tsx` source path broke Nest controller injection during author onboarding
+- Fixed `RolesGuard` to import `Reflector` at runtime so compiled Nest builds stop failing with `UnknownDependenciesException`
+- Fixed the Phase 12 local homepage crash by including `storyTags` in `getHomeFeed()` and guarding the home page mapping against absent tag arrays
+
+### Validation Results
+
+- `pnpm lint`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+
+### Key Decisions
+
+- Keep Playwright web-server env injection in config for local E2E convenience, while app-level `.env.example` files remain the documented setup path
+- Treat generated `apps/web/tsconfig.tsbuildinfo` as non-commit workspace noise
+
 ### Acceptance Snapshot
 
 - ✅ Public page design spec exists in root `DESIGN.md`.

@@ -87,7 +87,7 @@
 | P12-004 | QA/Launch        | Security headers                              | done   | agent | API and Next responses now send baseline security headers and stricter CORS handling                   | 2026-05-17   |
 | P12-005 | QA/Launch        | Unit tests                                    | done   | agent | Node 24 unit tests now cover rate limiting, chapter access, slug and HTML utils, and worker scheduling | 2026-05-17   |
 | P12-006 | QA/Launch        | Integration tests                             | done   | agent | API controller and role-guard integration tests now cover validation and admin access                  | 2026-05-17   |
-| P12-007 | QA/Launch        | E2E tests                                     | needs_review | agent | Auth smoke passed locally and one lifecycle spec now covers author, reader, admin, and worker flows | 2026-05-19   |
+| P12-007 | QA/Launch        | E2E tests                                     | needs_review | agent | Auth smoke passed locally and lifecycle harness now boots API plus web without the old dist-main dev bug | 2026-05-19   |
 | P12-008 | QA/Launch        | Dockerfiles                                   | done   | agent | Dockerfiles are multi-stage and API plus worker now boot compiled workspace artifacts                  | 2026-05-17   |
 | P12-009 | QA/Launch        | Error handling and logs                       | done   | agent | API errors use request IDs and shared logger runtime no longer fails on circular imports               | 2026-05-17   |
 | P12-010 | QA/Launch        | Error tracking hooks                          | done   | agent | Shared error-tracking hook now captures API exceptions with optional SENTRY_DSN context                | 2026-05-17   |

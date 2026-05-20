@@ -6,6 +6,14 @@ Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis 
 
 ## Completed since last handoff
 
+- Fixed the Playwright lifecycle helper import bug so logout assertions can use `expect` at runtime
+- Added app-local env file ignore rules for `apps/web`, `apps/api`, and `apps/worker`
+- Updated Playwright orchestration to boot both API and web with a shared `127.0.0.1` E2E topology
+- Switched `@app/api` dev startup to `tsx watch src/main.ts` and added a non-watch `dev:e2e` entry so Playwright no longer depends on a missing `dist/main` entry
+- Enabled richer non-production API 500 messages so local E2E failures surface actionable causes instead of a generic internal error
+- Moved Playwright API boot to `build && start:prod` because the `tsx` source path left Nest controller DI undefined in browser E2E
+- Fixed `RolesGuard` to import `Reflector` as a runtime value so compiled Nest metadata resolves its dependency correctly
+- Fixed the home feed query to include `storyTags` and guarded the homepage card mapping against missing tags during local E2E runs
 - Implemented Phase 8 public API helper and wired home, genre, tag, and search pages to live API data
 - Added search page filters for query, genre, tag, and sort order through the API
 - Added backend feed score calculation logic in `StoryService.calculateFeedScores`
@@ -91,6 +99,12 @@ Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis 
 - `pnpm test:e2e:install`: ✅ pass in the user's local terminal on 2026-05-19
 - `pnpm test:e2e`: ✅ pass in the user's local terminal on 2026-05-19 for the 2 auth smoke tests
 - `playwright test --list`: ✅ pass in the agent shell; the auth smoke specs plus the new lifecycle spec all register cleanly
+- Playwright lifecycle helper import fix: ✅ `logoutThroughUi` now imports `expect` correctly for runtime assertions
+- Playwright local lifecycle harness: ✅ config now starts `@app/api` plus `@app/web` and aligns both on `127.0.0.1`
+- API local dev bootstrap: ✅ `@app/api` no longer uses `nest start --watch`, and Playwright now uses a non-watch `dev:e2e` entry
+- API E2E bootstrap: ✅ Playwright now uses the compiled API runtime to preserve Nest dependency injection metadata
+- RolesGuard DI: ✅ compiled metadata now points to `Reflector` instead of `Function`
+- Homepage SSR resilience: ✅ home feed now returns `storyTags`, and the web home page tolerates missing tag arrays
 - Phase 12 browser E2E: ⚪ auth smoke is proven locally, and the lifecycle spec is authored but still needs local execution
 - Phase 4 API acceptance walkthrough: ⚪ database services now run locally, but the new lifecycle spec still needs to be executed end to end
 - Phase 3 live upload verification: ⚪ blocked by missing Cloudinary credentials
