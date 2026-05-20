@@ -7,7 +7,7 @@ import { PageSection } from "@/components/page-section";
 import { ReadingProgressTracker } from "@/components/reading-progress-tracker";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { getChapterBySlug } from "@/lib/public-content";
+import { getPublicChapterBySlug } from "@/lib/public-api";
 import { getReaderApiBaseUrl } from "@/lib/reader-api";
 import { absoluteUrl } from "@/lib/site-config";
 
@@ -17,24 +17,28 @@ export async function generateMetadata({
   params: Promise<{ authorSlug: string; storySlug: string; chapterSlug: string }>;
 }): Promise<Metadata> {
   const { authorSlug, storySlug, chapterSlug } = await params;
-  const result = getChapterBySlug(authorSlug, storySlug, chapterSlug);
+  const result = await getPublicChapterBySlug(authorSlug, storySlug, chapterSlug).catch(() => null);
 
   if (!result) {
     return { title: "Chapter not found" };
   }
 
-  const { story, chapter } = result;
+  const { chapter } = result;
 
   return {
-    title: `${chapter.title} — ${story.title}`,
-    description: chapter.isLocked ? chapter.summary : chapter.summary,
+    title: `${chapter.title} — ${chapter.story.title}`,
+    description: chapter.summary ?? chapter.title,
     alternates: {
-      canonical: absoluteUrl(`/stories/${story.authorSlug}/${story.slug}/chapters/${chapter.slug}`),
+      canonical: absoluteUrl(
+        `/stories/${chapter.story.author.slug}/${chapter.story.slug}/chapters/${chapter.slug}`,
+      ),
     },
     openGraph: {
-      title: `${chapter.title} — ${story.title}`,
-      description: chapter.summary,
-      url: absoluteUrl(`/stories/${story.authorSlug}/${story.slug}/chapters/${chapter.slug}`),
+      title: `${chapter.title} — ${chapter.story.title}`,
+      description: chapter.summary ?? chapter.title,
+      url: absoluteUrl(
+        `/stories/${chapter.story.author.slug}/${chapter.story.slug}/chapters/${chapter.slug}`,
+      ),
     },
   };
 }
@@ -45,14 +49,15 @@ export default async function ChapterPage({
   params: Promise<{ authorSlug: string; storySlug: string; chapterSlug: string }>;
 }) {
   const { authorSlug, storySlug, chapterSlug } = await params;
-  const result = getChapterBySlug(authorSlug, storySlug, chapterSlug);
+  const result = await getPublicChapterBySlug(authorSlug, storySlug, chapterSlug).catch(() => null);
   const currentUser = await getCurrentUserFromHeaders(await headers());
 
   if (!result) {
     notFound();
   }
 
-  const { story, chapter } = result;
+  const { chapter, access } = result;
+  const isLocked = !access.allowed;
 
   return (
     <main className="min-h-screen bg-canvas">
@@ -60,39 +65,45 @@ export default async function ChapterPage({
       <PageSection>
         <div className="mx-auto max-w-3xl space-y-6">
           <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-soft">
-            {story.title} · Chapter {chapter.chapterNumber}
+            {chapter.story.title} · Chapter {chapter.chapterNumber}
           </p>
           <h1 className="font-display text-5xl font-semibold tracking-[-0.06em] text-ink">
             {chapter.title}
           </h1>
           <div className="flex flex-wrap gap-4 text-sm text-muted">
-            <span>{chapter.estimatedReadingTime}</span>
-            <span>{chapter.publishedLabel}</span>
-            <span>{chapter.isLocked ? "Locked chapter" : "Public chapter"}</span>
+            <span>{chapter.readingTimeMinutes} min read</span>
+            <span>
+              {chapter.status === "early_access"
+                ? "Early access"
+                : chapter.publicAt
+                  ? new Date(chapter.publicAt).toLocaleDateString()
+                  : "Public now"}
+            </span>
+            <span>{isLocked ? "Locked chapter" : "Public chapter"}</span>
           </div>
-          <p className="text-lg leading-8 text-body">{chapter.summary}</p>
+          <p className="text-lg leading-8 text-body">{chapter.summary ?? chapter.title}</p>
         </div>
       </PageSection>
 
       <PageSection>
         <div className="mx-auto max-w-3xl">
-          {chapter.isLocked ? (
+          {isLocked ? (
             <LockedChapter
               message={
-                chapter.excerpt || "This early-access chapter is visible only to eligible readers."
+                chapter.summary || "This early-access chapter is visible only to eligible readers."
               }
             />
           ) : (
-            <article className="chapter-prose max-w-none text-lg leading-8 text-body">
-              {chapter.paragraphs?.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
-              ))}
-            </article>
+            <article
+              className="chapter-prose max-w-none text-lg leading-8 text-body"
+              /* biome-ignore lint/security/noDangerouslySetInnerHtml: chapter HTML is sanitized server-side before persistence. */
+              dangerouslySetInnerHTML={{ __html: chapter.contentHtml ?? "" }}
+            />
           )}
         </div>
       </PageSection>
 
-      {!chapter.isLocked ? (
+      {!isLocked ? (
         <PageSection>
           <div className="mx-auto max-w-3xl">
             <ReadingProgressTracker

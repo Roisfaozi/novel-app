@@ -42,8 +42,102 @@ export interface ApiStory {
   storyTags: ApiStoryTag[];
 }
 
+export interface ApiPublicStoryChapter {
+  chapterNumber: number;
+  earlyAccessAt?: string | null;
+  id: string;
+  publicAt?: string | null;
+  readingTimeMinutes: number;
+  slug: string;
+  status: string;
+  summary: string | null;
+  title: string;
+  wordCount: number;
+}
+
+export interface ApiPublicStoryDetail extends ApiStory {
+  author: ApiStoryAuthor & {
+    userProfile?: {
+      avatarMedia?: unknown;
+      displayName?: string | null;
+      username?: string | null;
+    };
+  };
+  chapters: ApiPublicStoryChapter[];
+  coverMedia?: unknown;
+  storyGenres?: Array<{ genre: ApiGenre }>;
+}
+
+export interface ApiPublicAuthor {
+  bio?: string | null;
+  countryCode?: string | null;
+  id: string;
+  penName: string;
+  slug: string;
+  stories: ApiStory[];
+  userProfile?: {
+    avatarMedia?: unknown;
+    bio?: string | null;
+    displayName?: string | null;
+    username?: string | null;
+  };
+}
+
+export interface ApiPublicChapterDetail {
+  accessTier: "author_pass" | "public";
+  chapterNumber: number;
+  contentHtml: string | null;
+  contentText: string | null;
+  earlyAccessAt?: string | null;
+  id: string;
+  publicAt?: string | null;
+  publishedAt?: string | null;
+  readingTimeMinutes: number;
+  slug: string;
+  status: string;
+  story: {
+    author: ApiStoryAuthor;
+    id: string;
+    slug: string;
+    title: string;
+  };
+  summary: string | null;
+  title: string;
+  wordCount: number;
+}
+
+export interface ApiChapterAccess {
+  allowed: boolean;
+  reason: string;
+}
+
 export async function getHomeStories(limit = 12): Promise<ApiStory[]> {
   return apiFetch<{ stories: ApiStory[] }>(`/feed/home?limit=${limit}`).then((res) => res.stories);
+}
+
+export async function getPublicAuthorBySlug(authorSlug: string): Promise<ApiPublicAuthor> {
+  return apiFetch<{ author: ApiPublicAuthor }>(`/authors/${encodeURIComponent(authorSlug)}`).then(
+    (res) => res.author,
+  );
+}
+
+export async function getPublicStoryBySlug(
+  authorSlug: string,
+  storySlug: string,
+): Promise<ApiPublicStoryDetail> {
+  return apiFetch<{ story: ApiPublicStoryDetail }>(
+    `/stories/${encodeURIComponent(authorSlug)}/${encodeURIComponent(storySlug)}`,
+  ).then((res) => res.story);
+}
+
+export async function getPublicChapterBySlug(
+  authorSlug: string,
+  storySlug: string,
+  chapterSlug: string,
+): Promise<{ access: ApiChapterAccess; chapter: ApiPublicChapterDetail }> {
+  return apiFetch<{ access: ApiChapterAccess; chapter: ApiPublicChapterDetail }>(
+    `/stories/${encodeURIComponent(authorSlug)}/${encodeURIComponent(storySlug)}/chapters/${encodeURIComponent(chapterSlug)}`,
+  );
 }
 
 export async function getGenreStories(

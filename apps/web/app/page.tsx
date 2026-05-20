@@ -78,7 +78,7 @@ export default async function HomePage() {
               description={story.description}
               href={`/stories/${story.author.slug}/${story.slug}`}
               statusLabel={story.storyStatus}
-              tags={story.storyTags.map((tag) => ({ label: tag.tag.name }))}
+              tags={(story.storyTags ?? []).map((tag) => ({ label: tag.tag.name }))}
               title={story.title}
               updatedLabel={new Date(story.updatedAt).toLocaleDateString()}
             />

@@ -695,6 +695,7 @@ export class StoryService {
       include: {
         author: true,
         primaryGenre: true,
+        storyTags: { include: { tag: true } },
         feedScore: true,
       },
       orderBy: [{ feedScore: { finalScore: "desc" } }, { lastChapterPublicAt: "desc" }],
