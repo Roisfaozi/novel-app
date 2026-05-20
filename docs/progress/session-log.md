@@ -913,3 +913,34 @@
 - ✅ Local infrastructure and Playwright setup are now proven outside the agent sandbox
 - ✅ The repo now contains browser automation for both auth smoke and a broader author-reader-admin-worker lifecycle
 - ⚠️ The lifecycle spec still needs to be executed from the local terminal before Phase 12 can be marked done
+
+## Session 26 — 2026-05-20
+
+**Agent:** AI coding agent
+**Phase:** 12 — Lifecycle E2E Stabilization
+
+### Completed
+
+- Switched Playwright web startup from `next dev` to compiled `build + next start` for stable route handling during browser E2E
+- Stabilized Playwright orchestration so the compiled API and web runtimes share the same `127.0.0.1` topology
+- Added E2E waits around admin chapter moderation so the test no longer races the blocking PATCH request
+- Extended E2E teardown cleanup to remove moderation and audit rows before deleting test users
+- Verified from the user's local terminal that all 3 active Playwright specs now pass, including the full core lifecycle flow
+
+### Validation Results
+
+- User local shell: `pnpm test:e2e e2e/core-flows.spec.ts`: ✅ pass
+- User local shell: `pnpm test:e2e`: ✅ pass (3/3 specs)
+- `pnpm lint`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+
+### Key Decisions
+
+- Run browser E2E against compiled API and web runtimes instead of dev-mode startup to avoid route churn and unstable DI metadata
+- Treat the user's local terminal as the source of truth for final Playwright execution evidence
+
+### Acceptance Snapshot
+
+- ✅ Phase 12 browser E2E acceptance is now proven locally
+- ✅ The core author, reader, admin, and worker lifecycle is covered by Playwright
+- ⚪ Container runtime verification and live Cloudinary upload verification still remain

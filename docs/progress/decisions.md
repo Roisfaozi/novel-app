@@ -47,3 +47,4 @@
 | 2026-05-19 | Keep Playwright browsers in a workspace-local cache path | Avoids `$HOME/.cache/ms-playwright` setup drift and makes missing-browser failures explicit inside the repo |
 | 2026-05-19 | Cover the final acceptance gap with one serial Playwright lifecycle spec plus DB and API helpers | The public reading pages still use fixture prose, so the most reliable acceptance proof is a mixed UI, API, worker, and DB-backed browser flow |
 | 2026-05-19 | Prefer per-app `.env.example` files over a custom web env bootstrap script | Keeps app startup conventional and makes each runtime's env contract explicit without adding another launcher layer |
+| 2026-05-20 | Run Playwright against compiled API and web servers instead of dev-mode web startup | `build + start` removes Next dev route churn and keeps Nest DI metadata stable for the local lifecycle E2E run |

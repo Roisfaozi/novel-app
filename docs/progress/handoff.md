@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis startup is now proven, and Playwright browser setup is locally validated. The remaining acceptance work is to run the new lifecycle E2E spec in a normal terminal, verify container builds and startup, and close the last Cloudinary runtime gap.
+Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis startup is proven, and the active Playwright suite now passes locally. The remaining acceptance work is to verify container builds and startup, then close the last live Cloudinary upload gap.
 
 ## Completed since last handoff
 
@@ -45,11 +45,12 @@ Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis 
 - Verified from the user shell that `pnpm test:e2e:install` and `pnpm test:e2e` both run locally, with 2/2 auth smoke tests passing
 - Added a serial Playwright lifecycle spec that covers author onboarding, story creation, chapter publishing and scheduling, reader save and progress, admin grants, worker promotion, and admin chapter blocking
 - Added E2E helper utilities for DB cleanup, role elevation, worker-cycle execution, and authenticated API assertions
+- Stabilized the lifecycle E2E harness by switching Playwright to compiled API and web runtimes, waiting for admin moderation PATCH completion, and cleaning up moderation and audit relations during teardown
+- Verified from the user shell on 2026-05-20 that the full active Playwright suite now passes locally with 3 of 3 specs green
 - Removed the custom web env bootstrap script and added per-app `.env.example` files for `apps/web`, `apps/api`, and `apps/worker`
 
 ## In progress
 
-- Executable browser-level E2E validation of the new lifecycle spec from a local terminal
 - Docker image build and runtime verification for API and worker containers
 - Pre-launch security and performance audits
 - Draft public page design spec in `DESIGN.md` while Google Stitch access is pending
@@ -69,12 +70,11 @@ Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis 
 
 ## Next recommended actions
 
-1. Run `pnpm test:e2e e2e/core-flows.spec.ts` from the local terminal and fix any real runtime regressions it surfaces
+1. Build and test Docker images for API and worker deployments
 2. Exercise the remaining Phase 5-12 flows against the seeded database, especially search/feed sorting, admin report handling, and monetization-disabled responses
-3. Build and test Docker images for API and worker deployments
-4. Copy the new per-app env example files into real local env files before running the web, api, or worker apps directly
-5. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover` uploads
-6. Run final security audit and rate-limiting verification
+3. Copy the new per-app env example files into real local env files before running the web, api, or worker apps directly
+4. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover` uploads
+5. Run final security audit and rate-limiting verification
 
 ## Validation run
 
@@ -97,7 +97,7 @@ Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis 
 - Phase 11 admin/moderation: ✅ admin dashboard, user mgmt, content moderation, reports, taxonomy, audit compile and build
 - Phase 12 security: ✅ rate limiting, security headers, request IDs, validation, error handling, tests, Dockerfiles compile and build
 - `pnpm test:e2e:install`: ✅ pass in the user's local terminal on 2026-05-19
-- `pnpm test:e2e`: ✅ pass in the user's local terminal on 2026-05-19 for the 2 auth smoke tests
+- `pnpm test:e2e`: ✅ pass in the user's local terminal on 2026-05-20 with all 3 current Playwright specs green
 - `playwright test --list`: ✅ pass in the agent shell; the auth smoke specs plus the new lifecycle spec all register cleanly
 - Playwright lifecycle helper import fix: ✅ `logoutThroughUi` now imports `expect` correctly for runtime assertions
 - Playwright local lifecycle harness: ✅ config now starts `@app/api` plus `@app/web` and aligns both on `127.0.0.1`
@@ -105,7 +105,7 @@ Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis 
 - API E2E bootstrap: ✅ Playwright now uses the compiled API runtime to preserve Nest dependency injection metadata
 - RolesGuard DI: ✅ compiled metadata now points to `Reflector` instead of `Function`
 - Homepage SSR resilience: ✅ home feed now returns `storyTags`, and the web home page tolerates missing tag arrays
-- Phase 12 browser E2E: ⚪ auth smoke is proven locally, and the lifecycle spec is authored but still needs local execution
-- Phase 4 API acceptance walkthrough: ⚪ database services now run locally, but the new lifecycle spec still needs to be executed end to end
+- Phase 12 browser E2E: ✅ auth smoke and lifecycle specs now pass locally in the user's terminal
+- Phase 4 API acceptance walkthrough: ✅ local lifecycle E2E now exercises the core author, reader, admin, and worker flow end to end
 - Phase 3 live upload verification: ⚪ blocked by missing Cloudinary credentials
 - Node-version note: the local terminal now reports `v24.14.0`, while the agent tool shell may still emit a stale `v20.11.1` engine warning for `pnpm`
