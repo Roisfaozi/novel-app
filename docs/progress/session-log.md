@@ -279,6 +279,35 @@
 - ✅ `pnpm dev` no longer requires a manual `source .env` step for API and worker configuration
 - ⚠️ The agent sandbox still cannot prove long-running `tsx watch` startup because its IPC pipe creation is restricted
 
+## Session 10 — 2026-05-21
+
+**Agent:** AI coding agent
+**Phase:** 12 — Final Release Audit
+
+### Completed
+
+- Audited the release-ready repo state against the current README, progress docs, and launch acceptance evidence
+- Tightened shared env validation so `BETTER_AUTH_SECRET` now requires at least 32 characters
+- Updated README status, browser testing coverage notes, E2E examples, and project structure entries to match the current implementation
+- Rechecked the web production build after the audit updates and confirmed it passes cleanly on a standalone rerun
+
+### Validation Results
+
+- `pnpm lint`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+- `pnpm --filter @app/web build`: ✅ pass
+
+### Key Decisions
+
+- Treat Better Auth's 32-character session-secret requirement as a startup invariant, not just a runtime warning
+- Prefer accurate launch documentation over optimistic placeholder status now that the active Playwright suite and Cloudinary verification are both proven locally
+
+### Acceptance Snapshot
+
+- ✅ No blocker bugs were found during the final release audit
+- ✅ Release docs now reflect the actual 3/3 Playwright suite and live Cloudinary verification status
+- ⚠️ Google Stitch access is still an external dependency and remains the only open non-code blocker
+
 ## Session 8 — 2026-05-19
 
 **Agent:** AI coding agent

@@ -51,3 +51,4 @@
 | 2026-05-20 | Package Docker runners with builder and workspace `node_modules` plus the existing `start-prod` scripts | This keeps pnpm workspace runtime symlinks, Prisma, `reflect-metadata`, and `@app/*` alias resolution intact without adding another deploy system |
 | 2026-05-21 | Forward the full browser cookie jar into Playwright API request contexts | Better Auth sessions are created on the web origin, so duplicate reader API assertions need explicit cookies when they hit the API origin directly |
 | 2026-05-21 | Load the repo root `.env` for API and worker dev scripts through a shared wrapper | `pnpm dev` should boot from the monorepo root without requiring a separate `source .env` step before Turborepo starts app watchers |
+| 2026-05-21 | Enforce a 32-character minimum for `BETTER_AUTH_SECRET` in shared env validation | Aligns startup validation with Better Auth's own security requirement and prevents launch with an undersized session secret |

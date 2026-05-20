@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis startup is proven, the full active Playwright suite passes locally, both API plus worker containers boot from their production images, and live Cloudinary avatar plus story-cover uploads now pass. The remaining work is optional pre-launch audits and final documentation polish.
+Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis startup is proven, the full active Playwright suite passes locally, both API plus worker containers boot from their production images, and live Cloudinary avatar plus story-cover uploads now pass. A final release-readiness audit has been completed, and the remaining work is optional operations polish plus external Stitch access.
 
 ## Completed since last handoff
 
@@ -57,6 +57,9 @@ Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis 
 - Forwarded the full browser cookie jar into Playwright API request contexts so Better Auth sessions survive direct API assertions across the web and API origins
 - Verified from the user shell on 2026-05-21 that `pnpm test:e2e` now passes with all 3 current Playwright specs green
 - Added a shared root-env wrapper for `@app/api` and `@app/worker` dev scripts so `pnpm dev` no longer depends on a manual `source .env` step
+- Tightened shared env validation so `BETTER_AUTH_SECRET` now requires at least 32 characters
+- Synced README launch status, browser test coverage notes, and E2E examples with the current repo state
+- Verified during the final audit that `pnpm lint`, `pnpm typecheck`, and standalone `pnpm --filter @app/web build` all pass after the release-readiness updates
 
 ## In progress
 
@@ -77,10 +80,10 @@ Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis 
 
 ## Next recommended actions
 
-1. Exercise the remaining Phase 5-12 flows against the seeded database, especially search/feed sorting, admin report handling, and monetization-disabled responses
-2. Copy the new per-app env example files into real local env files before running the web, api, or worker apps directly
-3. Run final security audit and rate-limiting verification
-4. Polish any remaining documentation around launch and operations
+1. Exercise any optional manual QA flows you want beyond the current automated suite, especially search/feed sorting and admin report handling
+2. Keep a 32+ character `BETTER_AUTH_SECRET` in all local and deployed env files
+3. Polish any remaining deployment or operations documentation
+4. Revisit Stitch-first design generation when external access becomes available
 
 ## Validation run
 
@@ -105,6 +108,7 @@ Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis 
 - `pnpm test:e2e:install`: ✅ pass in the user's local terminal on 2026-05-19
 - `pnpm test:e2e`: ✅ pass in the user's local terminal on 2026-05-21 with all 3 current Playwright specs green
 - Root-env wrapper check: ✅ `apps/api` and `apps/worker` dev commands now resolve `DATABASE_URL` and `API_BASE_URL` from the repo `.env`
+- `pnpm --filter @app/web build`: ✅ pass in the agent shell on 2026-05-21 during the final audit rerun
 - `docker build -f apps/api/Dockerfile -t novelhive-api:latest .`: ✅ pass in the user's local terminal on 2026-05-20
 - `docker build -f apps/worker/Dockerfile -t novelhive-worker:latest .`: ✅ pass in the user's local terminal on 2026-05-20
 - `docker run ... novelhive-api:latest` + `curl http://127.0.0.1:3001/health`: ✅ pass in the user's local terminal on 2026-05-20

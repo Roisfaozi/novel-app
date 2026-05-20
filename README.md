@@ -2,7 +2,7 @@
 
 A responsive, SEO-friendly MVP web novel platform for reading, publishing, and discovering serialized fiction. Similar to Wattpad with author-focused monetization architecture. Built with **Next.js**, **NestJS**, **PostgreSQL**, and **TailwindCSS**.
 
-**Status:** MVP feature-complete with full Phase 0-12 implementation. Browser E2E smoke tests passing. Ready for runtime validation and expanded coverage.
+**Status:** MVP feature-complete with full Phase 0-12 implementation. Local browser E2E, container runtime, and live Cloudinary verification are passing.
 
 ---
 
@@ -53,7 +53,7 @@ A responsive, SEO-friendly MVP web novel platform for reading, publishing, and d
 | **Monorepo**        | Turborepo + pnpm workspaces               | Build optimization & code sharing      |
 | **Code Quality**    | Biome v2.4+                               | Fast linting & formatting              |
 | **Pre-commit**      | Husky + Commitlint                        | Commit message validation              |
-| **Browser Testing** | Playwright + Chromium                     | E2E smoke tests (auth pages)           |
+| **Browser Testing** | Playwright + Chromium                     | E2E auth and lifecycle acceptance      |
 | **Logging**         | Pino (JSON structured)                    | Observability-ready logs               |
 
 ---
@@ -429,7 +429,8 @@ web-novel-platform/
 │   └── docker-compose.yml   # PostgreSQL + Redis
 │
 ├── e2e/
-│   └── auth.spec.ts         # Playwright tests
+│   ├── auth.spec.ts         # Auth page smoke tests
+│   └── core-flows.spec.ts   # End-to-end lifecycle acceptance flow
 │
 ├── docs/
 │   └── progress/            # Phase tracking
@@ -619,8 +620,8 @@ pnpm --filter @app/api test
 - ✅ 4 config tests (rate-limiting)
 - ✅ 12 API integration tests (controllers, guards, utils, sanitization)
 - ✅ 1 worker test (feed score calculation)
-- ⚪ 2 Playwright auth smoke specs plus 1 lifecycle spec exist, but the lifecycle flow still needs local browser execution against live services
-- **Total: unit and integration suites passing; broader browser E2E still depends on local runtime setup**
+- ✅ 3 Playwright browser specs now pass locally: 2 auth smoke specs and 1 lifecycle acceptance flow
+- **Total: unit, integration, and the active Playwright browser suite are passing**
 
 **E2E Browser Tests (Playwright):**
 
@@ -699,11 +700,12 @@ _E2E Test Example_ (`e2e/auth.spec.ts`):
 import { test, expect } from '@playwright/test'
 
 test('user can register', async ({ page }) => {
-  await page.goto('http://localhost:3000/register')
-
-  await page.fill('input[name="email"]', 'test@example.com')
-  await page.fill('input[name="password"]', 'TestPassword123!')
-  await page.click('button[type="submit"]')
+  await page.goto('http://127.0.0.1:3000/auth/register')
+  await page.locator('#register-name').fill('Test Reader')
+  await page.locator('#register-email').fill('test@example.com')
+  await page.locator('#register-password').fill('TestPassword123!')
+  await page.locator('#register-confirm-password').fill('TestPassword123!')
+  await page.getByRole('button', { name: 'Create Account' }).click()
 
   await expect(page).toHaveURL('/dashboard')
 })

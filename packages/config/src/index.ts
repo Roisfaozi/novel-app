@@ -7,7 +7,7 @@ export const envSchema = z.object({
   DATABASE_URL: z.string().url(),
 
   // Auth
-  BETTER_AUTH_SECRET: z.string().min(16),
+  BETTER_AUTH_SECRET: z.string().min(32),
   BETTER_AUTH_URL: z.string().url(),
   BETTER_AUTH_TRUSTED_ORIGINS: z.string().default("http://localhost:3000"),
 
