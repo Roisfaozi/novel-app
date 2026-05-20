@@ -34,7 +34,7 @@
 | P2-008  | Auth             | Role guards                                   | done   | agent | Author and admin routes now enforce server-side role checks                                            | 2026-05-16   |
 | P2-009  | Auth             | User status checks                            | done   | agent | Disabled profiles are blocked by dashboard and API auth guard                                          | 2026-05-16   |
 | P3-001  | Media            | MediaStorageService interface                 | done   | agent | Interface defined in packages/media                                                                    | 2026-05-16   |
-| P3-002  | Media            | CloudinaryMediaStorageService                 | done   | agent | Cloudinary adapter is implemented but needs real credential test                                       | 2026-05-17   |
+| P3-002  | Media            | CloudinaryMediaStorageService                 | done   | agent | Cloudinary adapter is implemented and live avatar plus story-cover verification now passes             | 2026-05-21   |
 | P3-003  | Media            | S3Compatible placeholder                      | done   | agent | Placeholder adapter exists and intentionally throws not implemented                                    | 2026-05-17   |
 | P3-004  | Media            | Upload validation                             | done   | agent | MIME, size, and dimension validation now runs before provider upload                                   | 2026-05-17   |
 | P3-005  | Media            | Upload endpoints                              | done   | agent | Author avatar and story cover endpoints are wired behind auth guards                                   | 2026-05-17   |
@@ -87,7 +87,7 @@
 | P12-004 | QA/Launch        | Security headers                              | done   | agent | API and Next responses now send baseline security headers and stricter CORS handling                   | 2026-05-17   |
 | P12-005 | QA/Launch        | Unit tests                                    | done   | agent | Node 24 unit tests now cover rate limiting, chapter access, slug and HTML utils, and worker scheduling | 2026-05-17   |
 | P12-006 | QA/Launch        | Integration tests                             | done   | agent | API controller and role-guard integration tests now cover validation and admin access                  | 2026-05-17   |
-| P12-007 | QA/Launch        | E2E tests                                     | done   | agent | Auth smoke and lifecycle flows now pass locally with 3 of 3 Playwright specs green                      | 2026-05-20   |
+| P12-007 | QA/Launch        | E2E tests                                     | done   | agent | Auth smoke and lifecycle flows pass locally with the full 3 of 3 Playwright suite green                | 2026-05-21   |
 | P12-008 | QA/Launch        | Dockerfiles                                   | done   | agent | Docker images now build cleanly and both API plus worker boot against the local PostgreSQL runtime     | 2026-05-20   |
 | P12-009 | QA/Launch        | Error handling and logs                       | done   | agent | API errors use request IDs and shared logger runtime no longer fails on circular imports               | 2026-05-17   |
 | P12-010 | QA/Launch        | Error tracking hooks                          | done   | agent | Shared error-tracking hook now captures API exceptions with optional SENTRY_DSN context                | 2026-05-17   |

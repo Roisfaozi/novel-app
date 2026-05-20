@@ -92,21 +92,30 @@ test.describe("Core reader, author, admin, and worker flows", () => {
       `/reader/stories/${STORY_FIXTURE.authorSlug}/${STORY_FIXTURE.storySlug}/library`,
       { method: "POST" },
     );
-    expect(duplicateLibraryAdd.response.ok()).toBeTruthy();
+    expect(
+      duplicateLibraryAdd.response.ok(),
+      `duplicate library add failed with ${duplicateLibraryAdd.response.status()} ${JSON.stringify(duplicateLibraryAdd.body)}`,
+    ).toBeTruthy();
 
     const duplicateStoryFollow = await fetchJson(
       readerApi,
       `/reader/stories/${STORY_FIXTURE.authorSlug}/${STORY_FIXTURE.storySlug}/follow`,
       { method: "POST" },
     );
-    expect(duplicateStoryFollow.response.ok()).toBeTruthy();
+    expect(
+      duplicateStoryFollow.response.ok(),
+      `duplicate story follow failed with ${duplicateStoryFollow.response.status()} ${JSON.stringify(duplicateStoryFollow.body)}`,
+    ).toBeTruthy();
 
     const duplicateAuthorFollow = await fetchJson(
       readerApi,
       `/reader/authors/${STORY_FIXTURE.authorSlug}/follow`,
       { method: "POST" },
     );
-    expect(duplicateAuthorFollow.response.ok()).toBeTruthy();
+    expect(
+      duplicateAuthorFollow.response.ok(),
+      `duplicate author follow failed with ${duplicateAuthorFollow.response.status()} ${JSON.stringify(duplicateAuthorFollow.body)}`,
+    ).toBeTruthy();
 
     const readerUserId = await getUserIdByEmail(READER_ACCOUNT.email);
     expect(readerUserId).toBeTruthy();

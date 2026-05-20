@@ -49,3 +49,4 @@
 | 2026-05-19 | Prefer per-app `.env.example` files over a custom web env bootstrap script | Keeps app startup conventional and makes each runtime's env contract explicit without adding another launcher layer |
 | 2026-05-20 | Run Playwright against compiled API and web servers instead of dev-mode web startup | `build + start` removes Next dev route churn and keeps Nest DI metadata stable for the local lifecycle E2E run |
 | 2026-05-20 | Package Docker runners with builder and workspace `node_modules` plus the existing `start-prod` scripts | This keeps pnpm workspace runtime symlinks, Prisma, `reflect-metadata`, and `@app/*` alias resolution intact without adding another deploy system |
+| 2026-05-21 | Forward the full browser cookie jar into Playwright API request contexts | Better Auth sessions are created on the web origin, so duplicate reader API assertions need explicit cookies when they hit the API origin directly |

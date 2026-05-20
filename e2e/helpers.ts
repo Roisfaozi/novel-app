@@ -204,9 +204,19 @@ export async function createLockedScheduledChapter(page: Page) {
 }
 
 export async function createAuthedApiContext(page: Page) {
+  const cookies = await page.context().cookies()
+  const cookieHeader = cookies
+    .map((cookie) => `${cookie.name}=${cookie.value}`)
+    .join('; ')
+
   return request.newContext({
     baseURL: API_BASE_URL,
     storageState: await page.context().storageState(),
+    extraHTTPHeaders: cookieHeader
+      ? {
+          cookie: cookieHeader,
+        }
+      : undefined,
   })
 }
 

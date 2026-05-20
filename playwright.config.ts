@@ -20,14 +20,14 @@ const config: PlaywrightTestConfig = {
   webServer: [
     {
       command:
-        'pnpm --filter @app/api build && DATABASE_URL=postgresql://app:app@localhost:5433/webnovel API_BASE_URL=http://127.0.0.1:3001 BETTER_AUTH_SECRET=playwright-local-dev-secret-1234567890 BETTER_AUTH_URL=http://127.0.0.1:3000 WEB_APP_URL=http://127.0.0.1:3000 BETTER_AUTH_TRUSTED_ORIGINS=http://127.0.0.1:3000,http://localhost:3000 CORS_ALLOWED_ORIGINS=http://127.0.0.1:3000,http://localhost:3000 API_PORT=3001 pnpm --filter @app/api -- start:prod',
+        'NODE_ENV=production pnpm --filter @app/api build && NODE_ENV=production DATABASE_URL=postgresql://app:app@localhost:5433/webnovel API_BASE_URL=http://127.0.0.1:3001 BETTER_AUTH_SECRET=playwright-local-dev-secret-1234567890-abcdefghijklmnopqrstuvwxyz BETTER_AUTH_URL=http://127.0.0.1:3000 WEB_APP_URL=http://127.0.0.1:3000 BETTER_AUTH_TRUSTED_ORIGINS=http://127.0.0.1:3000,http://localhost:3000 CORS_ALLOWED_ORIGINS=http://127.0.0.1:3000,http://localhost:3000 API_PORT=3001 pnpm --filter @app/api -- start:prod',
       port: 3001,
       timeout: 120_000,
       reuseExistingServer: false,
     },
     {
       command:
-        'pnpm --filter @app/web build && DATABASE_URL=postgresql://app:app@localhost:5433/webnovel API_BASE_URL=http://127.0.0.1:3001 BETTER_AUTH_SECRET=playwright-local-dev-secret-1234567890 BETTER_AUTH_URL=http://127.0.0.1:3000 WEB_APP_URL=http://127.0.0.1:3000 BETTER_AUTH_TRUSTED_ORIGINS=http://127.0.0.1:3000,http://localhost:3000 pnpm --filter @app/web exec next start --hostname 127.0.0.1 --port 3000',
+        'NODE_ENV=production pnpm --filter @app/web build && NODE_ENV=production DATABASE_URL=postgresql://app:app@localhost:5433/webnovel API_BASE_URL=http://127.0.0.1:3001 BETTER_AUTH_SECRET=playwright-local-dev-secret-1234567890-abcdefghijklmnopqrstuvwxyz BETTER_AUTH_URL=http://127.0.0.1:3000 WEB_APP_URL=http://127.0.0.1:3000 BETTER_AUTH_TRUSTED_ORIGINS=http://127.0.0.1:3000,http://localhost:3000 pnpm --filter @app/web exec next start --hostname 127.0.0.1 --port 3000',
       port: 3000,
       timeout: 120_000,
       reuseExistingServer: false,

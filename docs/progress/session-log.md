@@ -218,6 +218,40 @@
 - Use a text-first design spec fallback until Stitch access is restored.
 - Keep public pages server-rendered and aligned with existing `apps/web` routes and `packages/ui` components.
 
+## Session 8 — 2026-05-21
+
+**Agent:** AI coding agent
+**Phase:** 12 — E2E Stabilization and Launch Verification
+
+### Completed
+
+- Fixed Playwright production build startup for App Router by forcing dynamic runtime handling in the root layout
+- Stabilized Playwright web and API startup under `NODE_ENV=production` with compiled runtime boot commands
+- Fixed authenticated API assertions in E2E by forwarding the full browser cookie jar into Playwright API request contexts
+- Added a live Cloudinary verification script that uploads avatar and story-cover images, persists metadata, and performs cleanup
+- Verified from the user shell that `pnpm test:e2e` now passes with all 3 active Playwright specs green
+- Verified from the user shell that `scripts/verify-cloudinary-live.ts` now passes against live Cloudinary credentials
+
+### Validation Results
+
+- `pnpm lint`: ✅ pass
+- `pnpm typecheck`: ✅ pass
+- `pnpm test:e2e`: ✅ pass (3/3 Playwright specs green in the user's local terminal)
+- `node packages/database/scripts/run-with-root-env.mjs node --import tsx scripts/verify-cloudinary-live.ts`: ✅ pass
+
+### Key Decisions
+
+- Use compiled API and web runtimes for Playwright instead of dev-mode startup
+- Forward all browser cookies into Playwright API request contexts for cross-origin Better Auth session reuse
+- Keep Cloudinary verification as a standalone repo script so launch checks stay reproducible without UI-only setup
+
+### Acceptance Snapshot
+
+- ✅ Full active Playwright suite passes locally
+- ✅ API and worker production containers build and boot locally
+- ✅ Live Cloudinary avatar and story-cover uploads succeed
+- ⚠️ Google Stitch access remains unavailable, so Stitch-first design generation is still pending external access
+
 ## Session 8 — 2026-05-19
 
 **Agent:** AI coding agent
@@ -974,3 +1008,55 @@
 - ✅ Phase 12 container runtime verification is now proven locally
 - ✅ API and worker production images build and boot against the local PostgreSQL Docker runtime
 - ⚪ Live Cloudinary upload verification remains the main outstanding acceptance gap
+
+## Session 28 — 2026-05-20
+
+**Agent:** AI coding agent
+**Phase:** 3 / 12 — Cloudinary Live Verification
+
+### Completed
+
+- Added `scripts/verify-cloudinary-live.ts` to run a DB-backed live upload check for author avatars and story covers with cleanup
+- Confirmed that `MEDIA_PROVIDER`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` are all present in the root `.env`
+- Reran live upload verification after credential changes and captured the raw provider error behind the API's generic `502`
+
+### Validation Results
+
+- User local shell: `node packages/database/scripts/run-with-root-env.mjs node --import tsx scripts/verify-cloudinary-live.ts`: ❌ fail
+- Raw provider result: `401 Invalid api_key`
+
+### Key Decisions
+
+- Keep the live verification script in-repo so Cloudinary acceptance can be retried without manual UI setup
+- Redact credential fragments from script debug output so future retries stay safe to paste back into chat
+
+### Acceptance Snapshot
+
+- ✅ Cloudinary adapter wiring and DB persistence path are executable from the repo
+- ⚪ Live upload acceptance still fails at provider authentication with `401 Invalid api_key`
+
+## Session 29 — 2026-05-21
+
+**Agent:** AI coding agent
+**Phase:** 3 / 12 — Cloudinary Live Verification Success
+
+### Completed
+
+- Re-ran `scripts/verify-cloudinary-live.ts` after the credential pair was corrected
+- Confirmed live Cloudinary avatar upload succeeds and returns persisted metadata plus public URLs
+- Confirmed live Cloudinary story-cover upload succeeds and returns persisted metadata plus public URLs
+- Confirmed the verification script cleans up temporary DB rows and remote media after the success path
+
+### Validation Results
+
+- User local shell: `node packages/database/scripts/run-with-root-env.mjs node --import tsx scripts/verify-cloudinary-live.ts`: ✅ pass
+
+### Key Decisions
+
+- Keep the live verification script in-repo as the canonical regression check for Cloudinary integration
+- Treat the corrected Cloudinary credential pair as the final proof that the Phase 3 adapter is production-wired
+
+### Acceptance Snapshot
+
+- ✅ Phase 3 live upload verification is now proven against real Cloudinary credentials
+- ✅ The remaining launch work is now optional audit and polish, not core feature acceptance
