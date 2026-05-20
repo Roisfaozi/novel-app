@@ -944,3 +944,33 @@
 - ✅ Phase 12 browser E2E acceptance is now proven locally
 - ✅ The core author, reader, admin, and worker lifecycle is covered by Playwright
 - ⚪ Container runtime verification and live Cloudinary upload verification still remain
+
+## Session 27 — 2026-05-20
+
+**Agent:** AI coding agent
+**Phase:** 12 — Container Runtime Verification
+
+### Completed
+
+- Reworked the API and worker Docker runners to reuse builder and workspace `node_modules` plus the existing `start-prod.cjs` bootstrap scripts
+- Fixed the runtime packaging gap where the API image missed `reflect-metadata` and other workspace-scoped dependencies
+- Verified from the user's local terminal that `novelhive-api:latest` boots and serves `GET /health` with `200 OK`
+- Verified from the user's local terminal that `novelhive-worker:latest` boots, runs one maintenance cycle, and logs a clean completion
+
+### Validation Results
+
+- User local shell: `docker build -f apps/api/Dockerfile -t novelhive-api:latest .`: ✅ pass
+- User local shell: `docker build -f apps/worker/Dockerfile -t novelhive-worker:latest .`: ✅ pass
+- User local shell: `docker run ... novelhive-api:latest` + `curl http://127.0.0.1:3001/health`: ✅ pass
+- User local shell: `docker run ... novelhive-worker:latest`: ✅ pass
+
+### Key Decisions
+
+- Prefer the repo's existing production bootstrap scripts inside Docker runners because they already encode the `@app/*` alias and Prisma runtime expectations
+- Accept slightly larger runtime images in exchange for reliable workspace dependency resolution during launch verification
+
+### Acceptance Snapshot
+
+- ✅ Phase 12 container runtime verification is now proven locally
+- ✅ API and worker production images build and boot against the local PostgreSQL Docker runtime
+- ⚪ Live Cloudinary upload verification remains the main outstanding acceptance gap

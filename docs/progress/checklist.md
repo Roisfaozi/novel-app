@@ -88,7 +88,7 @@
 | P12-005 | QA/Launch        | Unit tests                                    | done   | agent | Node 24 unit tests now cover rate limiting, chapter access, slug and HTML utils, and worker scheduling | 2026-05-17   |
 | P12-006 | QA/Launch        | Integration tests                             | done   | agent | API controller and role-guard integration tests now cover validation and admin access                  | 2026-05-17   |
 | P12-007 | QA/Launch        | E2E tests                                     | done   | agent | Auth smoke and lifecycle flows now pass locally with 3 of 3 Playwright specs green                      | 2026-05-20   |
-| P12-008 | QA/Launch        | Dockerfiles                                   | done   | agent | Dockerfiles are multi-stage and API plus worker now boot compiled workspace artifacts                  | 2026-05-17   |
+| P12-008 | QA/Launch        | Dockerfiles                                   | done   | agent | Docker images now build cleanly and both API plus worker boot against the local PostgreSQL runtime     | 2026-05-20   |
 | P12-009 | QA/Launch        | Error handling and logs                       | done   | agent | API errors use request IDs and shared logger runtime no longer fails on circular imports               | 2026-05-17   |
 | P12-010 | QA/Launch        | Error tracking hooks                          | done   | agent | Shared error-tracking hook now captures API exceptions with optional SENTRY_DSN context                | 2026-05-17   |
 | P12-011 | QA/Launch        | Validate Phase 9-12 build                     | done   | agent | Repository package build validated with pnpm build on 2026-05-18                                       | 2026-05-18   |

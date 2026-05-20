@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis startup is proven, and the active Playwright suite now passes locally. The remaining acceptance work is to verify container builds and startup, then close the last live Cloudinary upload gap.
+Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis startup is proven, the active Playwright suite passes locally, and both API plus worker containers now boot from their production images. The remaining acceptance work is to close the last live Cloudinary upload gap and run any optional pre-launch audits.
 
 ## Completed since last handoff
 
@@ -48,10 +48,12 @@ Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis 
 - Stabilized the lifecycle E2E harness by switching Playwright to compiled API and web runtimes, waiting for admin moderation PATCH completion, and cleaning up moderation and audit relations during teardown
 - Verified from the user shell on 2026-05-20 that the full active Playwright suite now passes locally with 3 of 3 specs green
 - Removed the custom web env bootstrap script and added per-app `.env.example` files for `apps/web`, `apps/api`, and `apps/worker`
+- Reworked API and worker Docker packaging to reuse builder and workspace `node_modules` together with the existing production bootstrap scripts
+- Verified from the user shell on 2026-05-20 that `novelhive-api:latest` serves `GET /health` with `200 OK`
+- Verified from the user shell on 2026-05-20 that `novelhive-worker:latest` starts, runs one maintenance cycle, and logs a clean completion
 
 ## In progress
 
-- Docker image build and runtime verification for API and worker containers
 - Pre-launch security and performance audits
 - Draft public page design spec in `DESIGN.md` while Google Stitch access is pending
 
@@ -70,11 +72,10 @@ Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis 
 
 ## Next recommended actions
 
-1. Build and test Docker images for API and worker deployments
+1. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover` uploads
 2. Exercise the remaining Phase 5-12 flows against the seeded database, especially search/feed sorting, admin report handling, and monetization-disabled responses
 3. Copy the new per-app env example files into real local env files before running the web, api, or worker apps directly
-4. Add Cloudinary credentials and verify `/author/profile/avatar` and `/author/stories/:storyId/cover` uploads
-5. Run final security audit and rate-limiting verification
+4. Run final security audit and rate-limiting verification
 
 ## Validation run
 
@@ -95,9 +96,13 @@ Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis 
 - Phase 9 worker scheduling: ✅ chapter promotion and feed score recalculation jobs compile and run on cycle
 - Phase 10 monetization: ✅ author pass plan, Stripe webhooks, admin test grants, disabled checkout compile and build
 - Phase 11 admin/moderation: ✅ admin dashboard, user mgmt, content moderation, reports, taxonomy, audit compile and build
-- Phase 12 security: ✅ rate limiting, security headers, request IDs, validation, error handling, tests, Dockerfiles compile and build
+- Phase 12 security: ✅ rate limiting, security headers, request IDs, validation, error handling, tests, Dockerfiles build, and API plus worker containers boot locally
 - `pnpm test:e2e:install`: ✅ pass in the user's local terminal on 2026-05-19
 - `pnpm test:e2e`: ✅ pass in the user's local terminal on 2026-05-20 with all 3 current Playwright specs green
+- `docker build -f apps/api/Dockerfile -t novelhive-api:latest .`: ✅ pass in the user's local terminal on 2026-05-20
+- `docker build -f apps/worker/Dockerfile -t novelhive-worker:latest .`: ✅ pass in the user's local terminal on 2026-05-20
+- `docker run ... novelhive-api:latest` + `curl http://127.0.0.1:3001/health`: ✅ pass in the user's local terminal on 2026-05-20
+- `docker run ... novelhive-worker:latest`: ✅ pass in the user's local terminal on 2026-05-20 with startup plus one maintenance cycle logged
 - `playwright test --list`: ✅ pass in the agent shell; the auth smoke specs plus the new lifecycle spec all register cleanly
 - Playwright lifecycle helper import fix: ✅ `logoutThroughUi` now imports `expect` correctly for runtime assertions
 - Playwright local lifecycle harness: ✅ config now starts `@app/api` plus `@app/web` and aligns both on `127.0.0.1`
@@ -107,5 +112,6 @@ Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis 
 - Homepage SSR resilience: ✅ home feed now returns `storyTags`, and the web home page tolerates missing tag arrays
 - Phase 12 browser E2E: ✅ auth smoke and lifecycle specs now pass locally in the user's terminal
 - Phase 4 API acceptance walkthrough: ✅ local lifecycle E2E now exercises the core author, reader, admin, and worker flow end to end
+- Phase 12 container runtime verification: ✅ API and worker images now build and boot locally against the PostgreSQL Docker runtime
 - Phase 3 live upload verification: ⚪ blocked by missing Cloudinary credentials
 - Node-version note: the local terminal now reports `v24.14.0`, while the agent tool shell may still emit a stale `v20.11.1` engine warning for `pnpm`
