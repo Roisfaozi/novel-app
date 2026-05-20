@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "dev": "tsx watch src/main.ts",
+    "dev": "node ../../scripts/run-with-root-env.mjs tsx watch src/main.ts",
     "dev:e2e": "node --import tsx src/main.ts",
     "build": "nest build",
     "start": "node scripts/start-prod.cjs",

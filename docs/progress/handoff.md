@@ -56,6 +56,7 @@ Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis 
 - Verified from the user shell on 2026-05-21 that `scripts/verify-cloudinary-live.ts` now passes and returns successful Cloudinary URLs for both avatar and cover uploads
 - Forwarded the full browser cookie jar into Playwright API request contexts so Better Auth sessions survive direct API assertions across the web and API origins
 - Verified from the user shell on 2026-05-21 that `pnpm test:e2e` now passes with all 3 current Playwright specs green
+- Added a shared root-env wrapper for `@app/api` and `@app/worker` dev scripts so `pnpm dev` no longer depends on a manual `source .env` step
 
 ## In progress
 
@@ -103,6 +104,7 @@ Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis 
 - Phase 12 security: ✅ rate limiting, security headers, request IDs, validation, error handling, tests, Dockerfiles build, and API plus worker containers boot locally
 - `pnpm test:e2e:install`: ✅ pass in the user's local terminal on 2026-05-19
 - `pnpm test:e2e`: ✅ pass in the user's local terminal on 2026-05-21 with all 3 current Playwright specs green
+- Root-env wrapper check: ✅ `apps/api` and `apps/worker` dev commands now resolve `DATABASE_URL` and `API_BASE_URL` from the repo `.env`
 - `docker build -f apps/api/Dockerfile -t novelhive-api:latest .`: ✅ pass in the user's local terminal on 2026-05-20
 - `docker build -f apps/worker/Dockerfile -t novelhive-worker:latest .`: ✅ pass in the user's local terminal on 2026-05-20
 - `docker run ... novelhive-api:latest` + `curl http://127.0.0.1:3001/health`: ✅ pass in the user's local terminal on 2026-05-20

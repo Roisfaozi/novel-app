@@ -252,6 +252,33 @@
 - ✅ Live Cloudinary avatar and story-cover uploads succeed
 - ⚠️ Google Stitch access remains unavailable, so Stitch-first design generation is still pending external access
 
+## Session 9 — 2026-05-21
+
+**Agent:** AI coding agent
+**Phase:** 12 — Local Dev Bootstrap
+
+### Completed
+
+- Added a shared `scripts/run-with-root-env.mjs` wrapper at the repo root
+- Updated `@app/api` and `@app/worker` `dev` scripts to launch through the root-env wrapper
+- Confirmed from each app directory that the wrapper resolves `DATABASE_URL` and `API_BASE_URL` from the monorepo root `.env`
+
+### Validation Results
+
+- `pnpm lint`: ✅ pass
+- `cd apps/api && node ../../scripts/run-with-root-env.mjs node -e "console.log(process.env.DATABASE_URL, process.env.API_BASE_URL)"`: ✅ pass
+- `cd apps/worker && node ../../scripts/run-with-root-env.mjs node -e "console.log(process.env.DATABASE_URL, process.env.API_BASE_URL)"`: ✅ pass
+
+### Key Decisions
+
+- Keep the root-env loader shared at the repo root instead of duplicating per-app wrappers
+- Limit the wrapper to API and worker dev commands so the web app can keep its conventional `next dev` startup
+
+### Acceptance Snapshot
+
+- ✅ `pnpm dev` no longer requires a manual `source .env` step for API and worker configuration
+- ⚠️ The agent sandbox still cannot prove long-running `tsx watch` startup because its IPC pipe creation is restricted
+
 ## Session 8 — 2026-05-19
 
 **Agent:** AI coding agent

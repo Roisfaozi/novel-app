@@ -50,3 +50,4 @@
 | 2026-05-20 | Run Playwright against compiled API and web servers instead of dev-mode web startup | `build + start` removes Next dev route churn and keeps Nest DI metadata stable for the local lifecycle E2E run |
 | 2026-05-20 | Package Docker runners with builder and workspace `node_modules` plus the existing `start-prod` scripts | This keeps pnpm workspace runtime symlinks, Prisma, `reflect-metadata`, and `@app/*` alias resolution intact without adding another deploy system |
 | 2026-05-21 | Forward the full browser cookie jar into Playwright API request contexts | Better Auth sessions are created on the web origin, so duplicate reader API assertions need explicit cookies when they hit the API origin directly |
+| 2026-05-21 | Load the repo root `.env` for API and worker dev scripts through a shared wrapper | `pnpm dev` should boot from the monorepo root without requiring a separate `source .env` step before Turborepo starts app watchers |
