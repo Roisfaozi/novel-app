@@ -25,6 +25,7 @@ import {
 
 test.describe("Core reader, author, admin, and worker flows", () => {
   test.describe.configure({ mode: "serial" });
+  test.setTimeout(120_000);
 
   test.beforeAll(async () => {
     await resetE2eState();
@@ -189,7 +190,15 @@ test.describe("Core reader, author, admin, and worker flows", () => {
       hasText: `Chapter 1: ${STORY_FIXTURE.publicChapterTitle}`,
     });
     await publicChapterCard.locator('select[name="status"]').selectOption("blocked");
-    await publicChapterCard.getByRole("button", { name: "Save chapter" }).click();
+    await Promise.all([
+      adminPage.waitForResponse(
+        (response) =>
+          response.request().method() === "PATCH" &&
+          response.url().includes(`/admin/chapters/${publicChapterId}/status`) &&
+          response.status() === 200,
+      ),
+      publicChapterCard.getByRole("button", { name: "Save chapter" }).click(),
+    ]);
 
     const blockedChapter = await fetchJson(
       anonymousApi,

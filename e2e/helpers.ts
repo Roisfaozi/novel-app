@@ -298,6 +298,15 @@ export async function resetE2eState() {
   const testUserIds = testUsers.map((user) => user.id)
 
   if (testUserIds.length > 0) {
+    await prisma.contentReport.deleteMany({
+      where: { reporterUserId: { in: testUserIds } },
+    })
+    await prisma.moderationAction.deleteMany({
+      where: { moderatorUserId: { in: testUserIds } },
+    })
+    await prisma.auditLog.deleteMany({
+      where: { actorUserId: { in: testUserIds } },
+    })
     await prisma.authorSubscriberGrant.deleteMany({
       where: {
         OR: [

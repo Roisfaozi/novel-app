@@ -27,7 +27,7 @@ const config: PlaywrightTestConfig = {
     },
     {
       command:
-        'DATABASE_URL=postgresql://app:app@localhost:5433/webnovel API_BASE_URL=http://127.0.0.1:3001 BETTER_AUTH_SECRET=playwright-local-dev-secret-1234567890 BETTER_AUTH_URL=http://127.0.0.1:3000 WEB_APP_URL=http://127.0.0.1:3000 BETTER_AUTH_TRUSTED_ORIGINS=http://127.0.0.1:3000,http://localhost:3000 pnpm --filter @app/web -- dev --hostname 127.0.0.1 --port 3000',
+        'pnpm --filter @app/web build && DATABASE_URL=postgresql://app:app@localhost:5433/webnovel API_BASE_URL=http://127.0.0.1:3001 BETTER_AUTH_SECRET=playwright-local-dev-secret-1234567890 BETTER_AUTH_URL=http://127.0.0.1:3000 WEB_APP_URL=http://127.0.0.1:3000 BETTER_AUTH_TRUSTED_ORIGINS=http://127.0.0.1:3000,http://localhost:3000 pnpm --filter @app/web exec next start --hostname 127.0.0.1 --port 3000',
       port: 3000,
       timeout: 120_000,
       reuseExistingServer: false,
