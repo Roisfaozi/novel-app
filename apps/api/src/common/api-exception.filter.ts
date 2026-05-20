@@ -77,6 +77,14 @@ export class ApiExceptionFilter implements ExceptionFilter {
       }
     }
 
+    if (exception instanceof Error && process.env.NODE_ENV !== "production") {
+      return {
+        error: exception.name || "InternalServerError",
+        message: exception.message || "Internal server error",
+        statusCode,
+      };
+    }
+
     return {
       error: "InternalServerError",
       message: "Internal server error",

@@ -6,7 +6,8 @@ import {
   ForbiddenException,
   Injectable,
 } from "@nestjs/common";
-import type { Reflector } from "@nestjs/core";
+// biome-ignore lint/style/useImportType: NestJS DI needs a runtime value for constructor metadata.
+import { Reflector } from "@nestjs/core";
 import type { AuthenticatedRequest } from "@/auth/request-context";
 import { ROLES_KEY } from "@/auth/roles.decorator";
 
