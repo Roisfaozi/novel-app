@@ -628,6 +628,16 @@ export class StoryService {
     const genre = await prisma.genre.findUnique({
       where: { slug: genreSlug },
       include: {
+        _count: {
+          select: {
+            stories: {
+              where: {
+                publicationStatus: "published",
+                deletedAt: null,
+              },
+            },
+          },
+        },
         stories: {
           where: {
             publicationStatus: "published",
@@ -637,6 +647,7 @@ export class StoryService {
             author: true,
             primaryGenre: true,
             feedScore: true,
+            storyTags: { include: { tag: true } },
           },
           orderBy: [{ feedScore: { finalScore: "desc" } }, { lastChapterPublicAt: "desc" }],
           take: limit,
@@ -648,14 +659,32 @@ export class StoryService {
       throw new NotFoundException("Genre not found.");
     }
 
-    return { genre };
+    return { genre, meta: { totalStories: genre._count.stories } };
   }
 
   async getTagFeed(tagSlug: string, limit: number) {
     const tag = await prisma.tag.findUnique({
       where: { slug: tagSlug },
       include: {
+        _count: {
+          select: {
+            storyTags: {
+              where: {
+                story: {
+                  publicationStatus: "published",
+                  deletedAt: null,
+                },
+              },
+            },
+          },
+        },
         storyTags: {
+          where: {
+            story: {
+              publicationStatus: "published",
+              deletedAt: null,
+            },
+          },
           take: limit,
           include: {
             story: {
@@ -663,6 +692,7 @@ export class StoryService {
                 author: true,
                 primaryGenre: true,
                 feedScore: true,
+                storyTags: { include: { tag: true } },
               },
             },
           },
@@ -683,7 +713,7 @@ export class StoryService {
       throw new NotFoundException("Tag not found.");
     }
 
-    return { tag };
+    return { tag, meta: { totalStories: tag._count.storyTags } };
   }
 
   async getHomeFeed(limit: number) {
@@ -760,21 +790,33 @@ export class StoryService {
 
     // Pagination
     const skip = query.page ? (query.page - 1) * query.limit : 0;
+    const page = query.page || 1;
 
-    const stories = await prisma.story.findMany({
-      where,
-      include: {
-        author: true,
-        primaryGenre: true,
-        storyTags: { include: { tag: true } },
-        feedScore: true,
+    const [totalCount, stories] = await prisma.$transaction([
+      prisma.story.count({ where }),
+      prisma.story.findMany({
+        where,
+        include: {
+          author: true,
+          primaryGenre: true,
+          storyTags: { include: { tag: true } },
+          feedScore: true,
+        },
+        orderBy: typedOrderBy,
+        skip,
+        take: query.limit,
+      }),
+    ]);
+
+    return {
+      stories,
+      meta: {
+        total: totalCount,
+        page,
+        limit: query.limit,
+        totalPages: Math.ceil(totalCount / query.limit),
       },
-      orderBy: typedOrderBy,
-      skip,
-      take: query.limit,
-    });
-
-    return { stories };
+    };
   }
 
   async listReaderLibrary(currentUser: CurrentUserContext) {

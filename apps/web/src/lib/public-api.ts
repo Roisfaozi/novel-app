@@ -143,8 +143,8 @@ export async function getPublicChapterBySlug(
 export async function getGenreStories(
   genreSlug: string,
   limit = 12,
-): Promise<{ genre: ApiGenre & { stories: ApiStory[] } }> {
-  return apiFetch<{ genre: ApiGenre & { stories: ApiStory[] } }>(
+): Promise<{ genre: ApiGenre & { stories: ApiStory[] }; meta?: { totalStories: number } }> {
+  return apiFetch<{ genre: ApiGenre & { stories: ApiStory[] }; meta?: { totalStories: number } }>(
     `/genres/${encodeURIComponent(genreSlug)}?limit=${limit}`,
   );
 }
@@ -152,10 +152,36 @@ export async function getGenreStories(
 export async function getTagStories(
   tagSlug: string,
   limit = 12,
-): Promise<{ tag: { label: string; slug: string; stories: ApiStory[] } }> {
-  return apiFetch<{
-    tag: { label: string; slug: string; stories: ApiStory[] };
-  }>(`/tags/${encodeURIComponent(tagSlug)}?limit=${limit}`);
+): Promise<{
+  tag: { label: string; slug: string; stories: ApiStory[] };
+  meta?: { totalStories: number };
+} | null> {
+  try {
+    const data = await apiFetch<{
+      tag: { name: string; slug: string; storyTags?: { story: ApiStory }[] };
+      meta?: { totalStories: number };
+    }>(`/tags/${encodeURIComponent(tagSlug)}?limit=${limit}`);
+
+    if (!data?.tag) return null;
+
+    return {
+      tag: {
+        label: data.tag.name,
+        slug: data.tag.slug,
+        stories: (data.tag.storyTags || []).map((entry) => entry.story),
+      },
+      meta: data.meta,
+    };
+  } catch (_error) {
+    return null;
+  }
+}
+
+export interface ApiPaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }
 
 export async function searchStories(params: {
@@ -170,7 +196,7 @@ export async function searchStories(params: {
   sort?: string;
   page?: string;
   limit?: string;
-}): Promise<ApiStory[]> {
+}): Promise<{ stories: ApiStory[]; meta: ApiPaginationMeta }> {
   const query = new URLSearchParams();
 
   if (params.query) query.set("query", params.query.trim());
@@ -186,7 +212,7 @@ export async function searchStories(params: {
   if (params.limit) query.set("limit", params.limit);
 
   const queryString = query.toString();
-  return apiFetch<{ stories: ApiStory[] }>(`/search?${queryString}`).then((res) => res.stories);
+  return apiFetch<{ stories: ApiStory[]; meta: ApiPaginationMeta }>(`/search?${queryString}`);
 }
 
 export async function getGenres(): Promise<ApiGenre[]> {
