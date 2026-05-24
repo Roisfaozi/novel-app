@@ -13,6 +13,7 @@ import {
   Controller,
   Delete,
   Get,
+  Inject,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -26,13 +27,13 @@ import { AuthGuard } from "@/auth/auth.guard";
 import { CurrentUser } from "@/auth/current-user.decorator";
 import { Roles } from "@/auth/roles.decorator";
 import { RolesGuard } from "@/auth/roles.guard";
-// biome-ignore lint/style/useImportType: NestJS DI needs a runtime value for constructor metadata.
+
 import { StoryService } from "@/story/story.service";
 import { parseSchema } from "@/story/story.validation";
 
 @Controller()
 export class StoryController {
-  constructor(private readonly storyService: StoryService) {}
+  constructor(@Inject(StoryService) private readonly storyService: StoryService) {}
 
   @Post("author/profile")
   @UseGuards(AuthGuard)

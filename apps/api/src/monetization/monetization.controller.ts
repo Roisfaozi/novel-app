@@ -11,6 +11,7 @@ import {
   Delete,
   Get,
   Headers,
+  Inject,
   Param,
   ParseUUIDPipe,
   Post,
@@ -23,7 +24,7 @@ import { AuthGuard } from "@/auth/auth.guard";
 import { CurrentUser } from "@/auth/current-user.decorator";
 import { Roles } from "@/auth/roles.decorator";
 import { RolesGuard } from "@/auth/roles.guard";
-// biome-ignore lint/style/useImportType: NestJS DI needs a runtime value for constructor metadata.
+
 import { MonetizationService } from "@/monetization/monetization.service";
 import { verifyStripeWebhookSignature } from "@/monetization/stripe-signature";
 import { parseSchema } from "@/story/story.validation";
@@ -32,7 +33,9 @@ type StripeWebhookRequest = Request & { rawBody?: Buffer };
 
 @Controller()
 export class MonetizationController {
-  constructor(private readonly monetizationService: MonetizationService) {}
+  constructor(
+    @Inject(MonetizationService) private readonly monetizationService: MonetizationService,
+  ) {}
 
   @Get("author/monetization/plan")
   @UseGuards(AuthGuard, RolesGuard)

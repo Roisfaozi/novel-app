@@ -12,6 +12,7 @@ import {
   Body,
   Controller,
   Get,
+  Inject,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -19,7 +20,7 @@ import {
   Query,
   UseGuards,
 } from "@nestjs/common";
-// biome-ignore lint/style/useImportType: NestJS DI needs a runtime value for constructor metadata.
+
 import { AdminService } from "@/admin/admin.service";
 import { AuthGuard } from "@/auth/auth.guard";
 import { CurrentUser } from "@/auth/current-user.decorator";
@@ -31,7 +32,7 @@ import { parseSchema } from "@/story/story.validation";
 @UseGuards(AuthGuard, RolesGuard)
 @Roles("admin")
 export class AdminController {
-  constructor(private readonly adminService: AdminService) {}
+  constructor(@Inject(AdminService) private readonly adminService: AdminService) {}
 
   @Get("dashboard")
   getDashboard(): Promise<unknown> {

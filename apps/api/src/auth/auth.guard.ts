@@ -12,6 +12,7 @@ import type { AuthenticatedRequest } from "@/auth/request-context";
 export class AuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+
     const currentUser = await getCurrentUserFromHeaders(request.headers);
 
     if (!currentUser) {

@@ -1,6 +1,7 @@
 import type { CurrentUserContext } from "@app/auth";
 import {
   Controller,
+  Inject,
   Param,
   ParseUUIDPipe,
   Post,
@@ -13,7 +14,7 @@ import { AuthGuard } from "@/auth/auth.guard";
 import { CurrentUser } from "@/auth/current-user.decorator";
 import { Roles } from "@/auth/roles.decorator";
 import { RolesGuard } from "@/auth/roles.guard";
-// biome-ignore lint/style/useImportType: NestJS DI needs a runtime value for constructor metadata.
+
 import { MediaService } from "@/media/media.service";
 
 interface UploadedImageFile {
@@ -29,7 +30,7 @@ const MAX_TRANSPORT_FILE_BYTES = 10 * 1024 * 1024;
 @UseGuards(AuthGuard, RolesGuard)
 @Roles("author")
 export class MediaController {
-  constructor(private readonly mediaService: MediaService) {}
+  constructor(@Inject(MediaService) private readonly mediaService: MediaService) {}
 
   @Post("profile/avatar")
   @UseInterceptors(
