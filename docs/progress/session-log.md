@@ -1116,3 +1116,47 @@
 
 - ✅ Phase 3 live upload verification is now proven against real Cloudinary credentials
 - ✅ The remaining launch work is now optional audit and polish, not core feature acceptance
+
+## 2026-05-21 - Public page design spec audit
+
+### Completed
+
+- Added route-by-route public page specifications to `DESIGN.md`
+- Added shared public component contracts for headers, cards, filters, pagination, and locked-chapter states
+- Verified Google Stitch MCP access fails with `Auth required` and marked every page `pending_stitch_design`
+- Audited current public routes and public APIs against the new spec
+
+### Validation Results
+
+- Stitch MCP `list_projects`: ❌ blocked by auth
+- Route and API source audit: ✅ completed from local workspace files
+
+### Key Decisions
+
+- Match the implemented public chapter route on `/chapters/[chapterSlug]`
+- Record missing public-route and discovery-API gaps explicitly instead of silently papering them over in the design spec
+
+### Acceptance Snapshot
+
+- ✅ `DESIGN.md` now contains a full public UI contract for implementation and refinement
+- ⚠️ Google Stitch sync remains blocked by MCP auth
+- ⚠️ Some public routes and richer discovery metadata still need follow-up implementation
+
+## 2026-05-21 - Phase 5 Route & API Completion
+
+### Completed
+- Implemented missing public route shells (`/genres`, `/authors/[authorSlug]/stories`, `/about`, `/terms`, `/privacy`, `/content-guidelines`, `/contact`).
+- Enriched discovery API contracts in `apps/api/src/story/story.service.ts` to return nested counts for genres and tags (`totalStories`), and full pagination metadata for `searchStories`.
+- Updated `apps/web/src/lib/public-api.ts` typings to correctly mirror the enriched API response formats.
+- Refactored `apps/web/app/search/page.tsx` to properly map `results.stories` and display `results.meta.total`.
+- Fully completed Phase 5 Frontend requirements on the MVP checklist.
+
+### Validation Results
+- Route creation: ✅ Next.js pages successfully implemented.
+- API Enrichment: ✅ Nested DB counts and aggregations correctly mapped.
+- Next.js Client: ✅ search page properly handles updated `meta` and `stories` payload structure.
+
+### Acceptance Snapshot
+- ✅ `docs/progress/checklist.md` updated to reflect Phase 5 completion.
+- ✅ All core public routes are addressable.
+- ✅ Discovery endpoints provide scalable paginated representations.

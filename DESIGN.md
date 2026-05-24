@@ -258,6 +258,1943 @@ Avatar photos use `{rounded.full}` (perfect circles) at 36px or 40px. Product UI
 - Hero band's 7-5 grid collapses to single-column on mobile — h1 + sub-head + buttons first, then the app-mockup card below.
 - Feature grids reduce columns rather than scaling cards down.
 - Pricing tier cards collapse 4 → 2 → 1; featured-tier dark surface stays visually distinct at every breakpoint.
+
+---
+
+# Public Page Specifications
+
+## Stitch Sync Status
+
+- `pending_stitch_design`
+- Google Stitch MCP check on 2026-05-21 returned `Auth required` from `stitch/list_projects`
+- Treat all page specs below as the implementation source of truth until Stitch access is restored
+- When Stitch becomes available, each page below must be created or updated in Stitch before frontend visual refinement continues
+
+## Page: Landing Page
+
+### Route
+
+`/`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID: `pending_stitch_design`
+- MCP action taken: pending
+- Last synced date: 2026-05-21
+
+### Purpose
+
+This is the public front door for NovelHive. It should explain the product in one glance, move readers into discovery, and invite authors into onboarding without feeling like a generic SaaS landing page.
+
+### Primary Users
+
+- Anonymous reader
+- Logged-in reader
+- Author
+
+### SEO Requirements
+
+- Server-render main content.
+- Page title pattern: `NovelHive - Read and Publish Web Novels`.
+- Meta description pattern: `Read serialized fiction across genres, follow authors, and publish web novels chapter by chapter on NovelHive.`
+- Canonical URL rule: canonical to `/`.
+- Open Graph image rule: use branded platform OG image, not a random story cover.
+- Structured data: `WebSite` with search action when search endpoint is stable.
+- Index/noindex rule: index.
+
+### Data Requirements
+
+- featuredStories: id, title, slug, description, storyStatus, publicChapters, updatedAt, author.penName, author.slug, primaryGenre.name, primaryGenre.slug, storyTags[].tag.name, storyTags[].tag.slug
+- featuredGenres: label, slug, count
+- featuredTags: label, slug, count
+- sessionState: currentUser role, author/admin flags
+
+### Layout - Desktop
+
+Header, hero split layout, one featured/trending rail, one genre discovery band, one recently updated band, one completed-stories band, one author-value band, and footer. Hero uses asymmetric 6/6 or 7/5 split with story-preview stack on the right.
+
+### Layout - Tablet
+
+Hero becomes stacked with CTAs above the preview. Discovery sections become 2-column card grids or horizontal scroll rails.
+
+### Layout - Mobile
+
+Compact header, stacked hero, primary CTA first, secondary CTA second, compact story rails with horizontal scroll or 2-column compact cards, footer links in accordion-like columns if needed.
+
+### Components
+
+- PublicHeader
+- PublicFooter
+- StoryCard
+- CompactStoryCard
+- GenrePill
+- TagPill
+- SearchBar
+- EmptyState
+
+### Interactions
+
+- Start Reading navigates to `/search` or `/genres`.
+- Start Writing navigates to `/auth/register` for anonymous users and `/dashboard/onboarding` for authenticated readers.
+- Genre pills open genre pages.
+- Story cards open story detail pages.
+
+### Loading State
+
+SSR-first page. If a server section is delayed, render skeleton story cards per section while preserving headings and CTA hierarchy.
+
+### Empty State
+
+If any story rail is empty, replace it with a light explanatory module and a browse CTA instead of removing the whole section.
+
+### Error State
+
+If feed sections fail, keep hero/header/footer visible and show inline section error cards with retry language that does not break SEO content.
+
+### Accessibility
+
+- Single `h1` in hero.
+- Keyboard-accessible nav and CTA buttons.
+- Search input labeled.
+- Story cover images need alt text using title plus author.
+- Horizontal rails must still expose focus order logically.
+
+### Analytics Events
+
+- public.home_viewed
+- public.home_cta_clicked
+- public.home_story_clicked
+- public.home_genre_clicked
+
+### Acceptance Criteria
+
+- Anonymous users understand the product value within the hero alone.
+- Main story rails are server-rendered.
+- Start Writing behaves correctly for anonymous and authenticated users.
+
+## Page: Genre Index Page
+
+### Route
+
+`/genres`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID: `pending_stitch_design`
+- MCP action taken: pending
+- Last synced date: 2026-05-21
+
+### Purpose
+
+This page helps readers pick an entry genre before narrowing into specific stories or tags.
+
+### Primary Users
+
+- Anonymous reader
+- Logged-in reader
+
+### SEO Requirements
+
+- Server-render main content.
+- Page title pattern: `Browse Web Novel Genres`.
+- Meta description pattern: `Explore active web novel genres on NovelHive and jump into public stories by category.`
+- Canonical URL rule: canonical to `/genres`.
+- Open Graph image rule: platform browse OG image.
+- Structured data: optional `CollectionPage`.
+- Index/noindex rule: index.
+
+### Data Requirements
+
+- genres: id, name, slug, description, isActive, storyCount, parentCategoryName?, trendingRank?
+
+### Layout - Desktop
+
+Header, intro band, optional trending-genre row, then genre grid grouped by broad shelves such as Fantasy, Romance, Thriller, Slice of Life if taxonomy supports it.
+
+### Layout - Tablet
+
+2-column or 3-column responsive grid with short copy and count.
+
+### Layout - Mobile
+
+Single-column stacked genre cards or compact 2-column chips with search at the top.
+
+### Components
+
+- PublicHeader
+- PublicFooter
+- GenrePill
+- SearchBar
+- EmptyState
+- Breadcrumbs
+
+### Interactions
+
+- Clicking a genre card opens `/genres/[genreSlug]`.
+- Optional in-page search filters genre cards client-side only after SSR render.
+
+### Loading State
+
+Render 8 to 12 skeleton genre cards with preserved heading.
+
+### Empty State
+
+Show `No active genres available yet` with browse search CTA.
+
+### Error State
+
+Inline error state with retry link to home or search.
+
+### Accessibility
+
+- Genre cards are real links.
+- Group headings use semantic heading levels.
+- Search field has visible label.
+
+### Analytics Events
+
+- public.genres_index_viewed
+- public.genre_index_card_clicked
+- public.genre_index_search_used
+
+### Acceptance Criteria
+
+- All active genres are visible.
+- Inactive genres are excluded.
+- Basic navigation works without JavaScript.
+
+## Page: Genre Story Listing Page
+
+### Route
+
+`/genres/[genreSlug]`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID: `pending_stitch_design`
+- MCP action taken: reviewed in code, Stitch sync pending
+- Last synced date: 2026-05-21
+
+### Purpose
+
+This page is the main category shelf for readers browsing stories inside a specific genre, similar in product purpose to Wattpad genre listing pages without copying Wattpad branding or layout identity.
+
+### Primary Users
+
+- Anonymous reader
+- Logged-in reader
+
+### SEO Requirements
+
+- Server-render main content.
+- Page title pattern: `<Genre Name> Stories - Read Web Novels`.
+- Meta description pattern: `Browse public <genre> stories on NovelHive, sorted by trending, recent updates, and completion status.`
+- Canonical URL rule: canonical to base `/genres/[genreSlug]` for MVP, even when filters are present.
+- Open Graph image rule: genre collection OG image using platform branding.
+- Structured data: `CollectionPage` and `BreadcrumbList`.
+- Index/noindex rule: index the base genre page, noindex is optional for heavily filtered states if implemented later.
+
+### Data Requirements
+
+- genre: id, name, slug, description, storyCount, relatedTags[]
+- stories: id, title, slug, description, storyStatus, publicChapters, totalWords?, updatedAt, author.penName, author.slug, primaryGenre.name, primaryGenre.slug, storyTags[].tag.name, storyTags[].tag.slug, readCount?, libraryAdds?, followCount?, hasEarlyAccess?
+- filters: selectedTags, language, storyStatus, maturityRating, minChapterCount, updatedWithinDays, sort, page
+- pagination: page, limit, totalResults, hasNextPage
+
+### Layout - Desktop
+
+Breadcrumb row, compact genre hero, left filter rail, top toolbar with result count and sort select, main results grid/list, optional related-tag rail, bottom pagination, short SEO text footer.
+
+### Layout - Tablet
+
+Hero remains compact, filters move into top sheet, results become 2-column cards or single-column list based on metadata density.
+
+### Layout - Mobile
+
+Sticky toolbar with result count, sort, and filter button. Filters open in a full-height Radix Sheet. Cards prioritize cover, title, author, status, chapters, and a 2-line excerpt.
+
+### Components
+
+- PublicHeader
+- PublicFooter
+- Breadcrumbs
+- SearchFilters
+- ResponsiveFilterSheet
+- SortSelect
+- StoryCard
+- CompactStoryCard
+- GenrePill
+- TagPill
+- Pagination
+- EmptyState
+- ErrorState
+
+### Interactions
+
+- Sort updates query params.
+- Filter submit updates query params and reloads server content.
+- Story card opens story detail page.
+- Tag chips optionally deep-link into `/tags/[tagSlug]`.
+
+### Loading State
+
+Show filter shell plus result-card skeletons without shifting the layout.
+
+### Empty State
+
+Show no-results message with clear-filter CTA and link back to `/genres`.
+
+### Error State
+
+Recoverable server error renders page shell plus error card in results region.
+
+### Accessibility
+
+- Filter controls are keyboard accessible.
+- Mobile sheet traps focus and restores it correctly.
+- Heading hierarchy: page `h1`, section `h2`, filter group labels.
+
+### Analytics Events
+
+- public.genre_viewed
+- public.genre_sort_changed
+- public.genre_filter_applied
+- public.genre_story_clicked
+- public.genre_pagination_clicked
+
+### Acceptance Criteria
+
+- Only publicly readable stories with at least one public chapter appear.
+- Sort and filter state is shareable through query params.
+- Mobile filter sheet is screen-reader and keyboard accessible.
+
+## Page: Tag Story Listing Page
+
+### Route
+
+`/tags/[tagSlug]`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID: `pending_stitch_design`
+- MCP action taken: reviewed in code, Stitch sync pending
+- Last synced date: 2026-05-21
+
+### Purpose
+
+This page lets readers browse stories around a narrative trope or keyword that can span multiple genres.
+
+### Primary Users
+
+- Anonymous reader
+- Logged-in reader
+
+### SEO Requirements
+
+- Server-render main content.
+- Page title pattern: `#<Tag Label> Stories - NovelHive`.
+- Meta description pattern: `Explore public stories tagged <tag> across genres on NovelHive.`
+- Canonical URL rule: canonical to `/tags/[tagSlug]`.
+- Open Graph image rule: tag collection OG image.
+- Structured data: `CollectionPage` and `BreadcrumbList`.
+- Index/noindex rule: index only allowed tags; blocked tags should 404.
+
+### Data Requirements
+
+- tag: id?, label, slug, description?, storyCount, relatedTags[]
+- stories: same as genre listing page
+- filters: genre, language, storyStatus, maturityRating, minChapterCount, updatedWithinDays, sort, page
+- pagination: page, limit, totalResults, hasNextPage
+
+### Layout - Desktop
+
+Tag hero is lighter than genre hero: hashtag title, short descriptor, related tags row, then results toolbar and main results grid.
+
+### Layout - Tablet
+
+Related tags wrap into 2 rows, filters move into drawer, results remain 2 columns when space allows.
+
+### Layout - Mobile
+
+Top heading, horizontal related-tag chips, sticky sort/filter toolbar, compact cards, load-more button preferred over long pagination.
+
+### Components
+
+- PublicHeader
+- PublicFooter
+- Breadcrumbs
+- TagPill
+- SearchFilters
+- ResponsiveFilterSheet
+- SortSelect
+- StoryCard
+- CompactStoryCard
+- Pagination
+- EmptyState
+- ErrorState
+
+### Interactions
+
+- Clicking related tags navigates to another tag page.
+- Sort/filter query params mirror the genre page behavior.
+
+### Loading State
+
+Render tag hero skeleton plus 6 result-card skeletons.
+
+### Empty State
+
+Explain the tag has no public stories yet and offer nearby tags or a search CTA.
+
+### Error State
+
+Blocked tags show safe unavailable/404 treatment. Recoverable errors show inline failure with search fallback.
+
+### Accessibility
+
+- Related tags are links, not inert chips.
+- Sticky toolbar remains reachable and visible at zoomed sizes.
+
+### Analytics Events
+
+- public.tag_viewed
+- public.tag_related_clicked
+- public.tag_sort_changed
+- public.tag_filter_applied
+
+### Acceptance Criteria
+
+- Blocked tags do not render a public listing.
+- Results support the same sort/filter behavior as genre listings.
+- Page remains useful when server-rendered only.
+
+## Page: Search Page
+
+### Route
+
+`/search`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID: `pending_stitch_design`
+- MCP action taken: reviewed in code, Stitch sync pending
+- Last synced date: 2026-05-21
+
+### Purpose
+
+This page is the main search and refinement surface for readers who know a keyword, trope, author, or browsing constraint.
+
+### Primary Users
+
+- Anonymous reader
+- Logged-in reader
+
+### SEO Requirements
+
+- Server-render main content.
+- Page title pattern: `Search Stories - NovelHive`.
+- Meta description pattern: `Search public stories by keyword, genre, tag, status, and update cadence on NovelHive.`
+- Canonical URL rule: canonical to `/search` for empty search and optionally to `/search?q=...` when query exists.
+- Open Graph image rule: platform search OG image.
+- Structured data: `SearchResultsPage` when richer counts exist.
+- Index/noindex rule: index base empty search page; consider noindex filtered search states if thin.
+
+### Data Requirements
+
+- query: q
+- stories: id, title, slug, description, storyStatus, publicChapters, updatedAt, author.penName, author.slug, primaryGenre, storyTags
+- filters: genre, tag, language, storyStatus, maturityRating, minChapterCount, updatedWithinDays, sort, page
+- pagination: page, limit, totalResults, hasNextPage
+- optional facets: availableGenres, availableTags, statusCounts
+
+### Layout - Desktop
+
+Header, page intro, search bar full width, left filter rail, top results toolbar, results list/grid, optional recent or suggested searches when query is empty.
+
+### Layout - Tablet
+
+Search bar remains topmost, filters collapse into sheet, results switch to 2-column compact cards.
+
+### Layout - Mobile
+
+Search input stays prominent at top, filters open from sheet, results use compact vertical cards.
+
+### Components
+
+- PublicHeader
+- PublicFooter
+- SearchBar
+- SearchFilters
+- ResponsiveFilterSheet
+- SortSelect
+- StoryCard
+- CompactStoryCard
+- Pagination
+- EmptyState
+- ErrorState
+
+### Interactions
+
+- Query and filters write into URL params.
+- Submit triggers a server fetch.
+- Clearing filters preserves the query.
+
+### Loading State
+
+Keep the existing query visible while result skeletons load below.
+
+### Empty State
+
+Explain there are no results and suggest clearing filters or trying another keyword.
+
+### Error State
+
+Inline error with preserved query and CTA to retry.
+
+### Accessibility
+
+- Search field has visible label.
+- Submit button remains operable via keyboard.
+- Filter groupings use fieldsets where appropriate.
+
+### Analytics Events
+
+- public.search_viewed
+- public.search_submitted
+- public.search_filter_applied
+- public.search_result_clicked
+
+### Acceptance Criteria
+
+- Search works with empty query plus filters.
+- Results never expose unauthorized chapter content.
+- URL params are server-readable and shareable.
+
+## Page: Story Detail Page
+
+### Route
+
+`/stories/[authorSlug]/[storySlug]`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID: `pending_stitch_design`
+- MCP action taken: reviewed in code, Stitch sync pending
+- Last synced date: 2026-05-21
+
+### Purpose
+
+This page helps readers decide whether to start reading, save the story, follow it, or inspect chapter release cadence.
+
+### Primary Users
+
+- Anonymous reader
+- Logged-in reader
+- Author
+- Admin/moderator, only for safe public preview
+
+### SEO Requirements
+
+- Server-render main content.
+- Page title pattern: `<Story Title> - <Author Pen Name>`.
+- Meta description pattern: use story description.
+- Canonical URL rule: canonical to the public story URL.
+- Open Graph image rule: use story cover when available.
+- Structured data: `Book` or `CreativeWorkSeries`.
+- Index/noindex rule: index only when story is published and has public chapters.
+
+### Data Requirements
+
+- story: id, title, slug, subtitle, description, storyStatus, publicationStatus, publicChapters, totalChapters, updatedAt, languageCode, maturityRating, coverMedia, author.penName, author.slug, author.userProfile.avatarMedia, storyGenres[].genre, storyTags[].tag
+- chapters: id, chapterNumber, title, slug, status, summary, readingTimeMinutes, wordCount, publicAt, earlyAccessAt
+- readerState: inLibrary, storyFollowed, latestProgress.chapterNumber, latestProgress.chapterSlug, latestProgress.chapterTitle
+
+### Layout - Desktop
+
+2-column hero with cover/media panel left and metadata/action stack right. Below that: description, tags, chapter list, and optional related stories band.
+
+### Layout - Tablet
+
+Cover/media block compresses above metadata; actions remain inline and wrap naturally.
+
+### Layout - Mobile
+
+Cover moves to top, title and author next, action buttons stack or become two-per-row, chapter list becomes compact rows.
+
+### Components
+
+- PublicHeader
+- PublicFooter
+- Breadcrumbs
+- StoryMetadataBadges
+- TagPill
+- GenrePill
+- ChapterList
+- LockedChapterCallout
+- Reader library/follow controls
+
+### Interactions
+
+- Start Reading opens the first publicly readable chapter.
+- Save to Library and Follow Story prompt login if anonymous.
+- Chapter row opens public chapter page or locked metadata page.
+
+### Loading State
+
+Skeleton cover, headline, metadata badges, and chapter list rows.
+
+### Empty State
+
+If no public chapter exists, show a safe unavailable message instead of a read CTA.
+
+### Error State
+
+Safe 404 or unavailable treatment for hidden/blocked/deleted stories.
+
+### Accessibility
+
+- Heading hierarchy must not skip from `h1` to decorative labels.
+- Chapter list uses actual list semantics.
+- Action buttons have clear accessible names.
+
+### Analytics Events
+
+- public.story_viewed
+- public.story_start_reading_clicked
+- public.story_library_clicked
+- public.story_follow_clicked
+- public.story_chapter_clicked
+
+### Acceptance Criteria
+
+- Draft, blocked, or hidden stories are not publicly readable.
+- Story data is server-rendered.
+- Locked chapters show metadata only and never prose.
+
+## Page: Public Chapter Reading Page
+
+### Route
+
+`/stories/[authorSlug]/[storySlug]/chapters/[chapterSlug]`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID: `pending_stitch_design`
+- MCP action taken: reviewed in code, Stitch sync pending
+- Last synced date: 2026-05-21
+
+### Purpose
+
+This is the distraction-light reading surface for public chapters and eligible early-access readers.
+
+### Primary Users
+
+- Anonymous reader
+- Logged-in reader
+- Author
+- Admin/moderator, only if relevant
+
+### SEO Requirements
+
+- Server-render main content.
+- Page title pattern: `<Chapter Title> - <Story Title>`.
+- Meta description pattern: chapter summary when present.
+- Canonical URL rule: canonical to the chapter URL.
+- Open Graph image rule: story cover fallback.
+- Structured data: `Chapter`-like `CreativeWork` child object if implemented.
+- Index/noindex rule: index public chapters; noindex locked or non-public chapters.
+
+### Data Requirements
+
+- chapter: id, title, slug, chapterNumber, summary, status, accessTier, wordCount, readingTimeMinutes, publicAt, earlyAccessAt, contentHtml, story.id, story.title, story.slug, story.author.penName, story.author.slug
+- access: allowed, reason
+- readerProgress: progressPercent, completed
+- navigation: previousChapterSlug, nextChapterSlug, previousChapterAccessible, nextChapterAccessible
+
+### Layout - Desktop
+
+Slim reading header, centered reading column with generous measure, chapter metadata above prose, bottom nav band with previous/next and back-to-story links.
+
+### Layout - Tablet
+
+Same reading measure with slightly wider gutters and sticky minimal header.
+
+### Layout - Mobile
+
+Tighter header, readable type using `clamp()`, no dense metadata clutter, bottom nav buttons stack.
+
+### Components
+
+- PublicHeader or ReadingHeader variant
+- Breadcrumbs
+- LockedChapterCallout
+- ErrorState
+- ReadingProgressTracker
+
+### Interactions
+
+- Previous/next navigation moves between accessible chapters.
+- Locked chapter state prompts login or explains early access is unavailable/coming soon.
+- Back to story returns to story detail page.
+
+### Loading State
+
+Skeleton title, metadata lines, and prose blocks matching reading measure.
+
+### Empty State
+
+Not applicable; use safe unavailable or 404 states instead.
+
+### Error State
+
+Unauthorized non-early-access chapters should behave as 404. Locked early-access chapters show metadata-only callout.
+
+### Accessibility
+
+- Strong typography contrast.
+- Prose line length capped for readability.
+- Previous/next controls have descriptive labels.
+- Locked state reason is readable by screen readers.
+
+### Analytics Events
+
+- public.chapter_viewed
+- public.chapter_locked_viewed
+- public.chapter_prev_clicked
+- public.chapter_next_clicked
+- public.chapter_completed
+
+### Acceptance Criteria
+
+- Public chapter prose is server-rendered.
+- Unauthorized prose is never returned or rendered.
+- Previous/next links do not leak inaccessible chapters by body content.
+
+## Page: Author Profile Page
+
+### Route
+
+`/authors/[authorSlug]`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID: `pending_stitch_design`
+- MCP action taken: reviewed in code, Stitch sync pending
+- Last synced date: 2026-05-21
+
+### Purpose
+
+This page introduces the author, their public writing identity, and their active catalog.
+
+### Primary Users
+
+- Anonymous reader
+- Logged-in reader
+
+### SEO Requirements
+
+- Server-render main content.
+- Page title pattern: `<Author Pen Name> - Author Profile`.
+- Meta description pattern: use author bio or fallback author summary.
+- Canonical URL rule: canonical to `/authors/[authorSlug]`.
+- Open Graph image rule: author avatar when available, else platform OG.
+- Structured data: `Person`.
+- Index/noindex rule: index only active public authors.
+
+### Data Requirements
+
+- author: id, penName, slug, bio, websiteUrl, countryCode, userProfile.displayName, userProfile.username, userProfile.avatarMedia
+- stories: id, title, slug, description, storyStatus, publicChapters, updatedAt, primaryGenre, storyTags
+- readerState: authorFollowed
+
+### Layout - Desktop
+
+Author summary hero with avatar, pen name, bio, website, follow button, and a right-column story summary or featured-story block. Below: public stories grid.
+
+### Layout - Tablet
+
+Hero becomes stacked but keeps avatar and action row visible above bio.
+
+### Layout - Mobile
+
+Avatar shrinks, follow button becomes full-width or inline under bio, stories use compact cards.
+
+### Components
+
+- PublicHeader
+- PublicFooter
+- AuthorCard
+- StoryCard
+- CompactStoryCard
+- EmptyState
+
+### Interactions
+
+- Follow author prompts login when anonymous.
+- Clicking a story card opens story detail.
+- Website link opens in new tab with safe rel attributes.
+
+### Loading State
+
+Skeleton avatar, pen name, bio, and 4 story cards.
+
+### Empty State
+
+If author has no public stories, show an author-first message with return-to-search CTA.
+
+### Error State
+
+Disabled or unavailable authors show safe 404/unavailable page.
+
+### Accessibility
+
+- Avatar alt text includes pen name.
+- External website link announces new tab behavior.
+- Follow button has stateful accessible text.
+
+### Analytics Events
+
+- public.author_viewed
+- public.author_follow_clicked
+- public.author_story_clicked
+- public.author_website_clicked
+
+### Acceptance Criteria
+
+- Hidden or disabled authors are not exposed unsafely.
+- Only public stories are listed.
+- Anonymous follow prompts login.
+
+## Page: Author Stories Page
+
+### Route
+
+`/authors/[authorSlug]/stories`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID: `pending_stitch_design`
+- MCP action taken: pending
+- Last synced date: 2026-05-21
+
+### Purpose
+
+This page or tab exposes an author's complete public catalog with sort and filter controls separate from the compact profile overview.
+
+### Primary Users
+
+- Anonymous reader
+- Logged-in reader
+
+### SEO Requirements
+
+- Server-render main content.
+- Page title pattern: `<Author Pen Name> Stories - NovelHive`.
+- Meta description pattern: `Browse all public stories by <author>.`
+- Canonical URL rule: canonical to `/authors/[authorSlug]/stories`.
+- Open Graph image rule: author avatar or platform OG.
+- Structured data: `CollectionPage`.
+- Index/noindex rule: index.
+
+### Data Requirements
+
+- author summary: penName, slug, bio, avatarMedia
+- stories: same card fields as story detail listing
+- filters: storyStatus, genre, sort, page
+- pagination: page, limit, totalResults, hasNextPage
+
+### Layout - Desktop
+
+Compact author header, toolbar, optional left mini-filter rail, story grid/list.
+
+### Layout - Tablet
+
+Header stacked, filters collapse into toolbar.
+
+### Layout - Mobile
+
+Hero becomes compact, toolbar sticky, compact cards preferred.
+
+### Components
+
+- PublicHeader
+- PublicFooter
+- AuthorCard
+- StoryCard
+- CompactStoryCard
+- SortSelect
+- SearchFilters
+- Pagination
+
+### Interactions
+
+- Sort/filter update query params.
+- Story cards deep-link to story detail page.
+
+### Loading State
+
+Author header skeleton and card skeleton grid.
+
+### Empty State
+
+Explain the author has no public stories in the selected filter state.
+
+### Error State
+
+Fallback to author profile if data subset fails, or safe 404 if author unavailable.
+
+### Accessibility
+
+- Toolbar controls keyboard accessible.
+- Page title and breadcrumb reflect author context.
+
+### Analytics Events
+
+- public.author_stories_viewed
+- public.author_stories_sort_changed
+- public.author_stories_filter_applied
+
+### Acceptance Criteria
+
+- Only published stories are listed.
+- Card system stays visually consistent with other public lists.
+- Page remains indexable and server-readable.
+
+## Page: Login Page
+
+### Route
+
+`/auth/login`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID: `pending_stitch_design`
+- MCP action taken: reviewed in code, Stitch sync pending
+- Last synced date: 2026-05-21
+
+### Purpose
+
+This page lets returning readers and authors access their account quickly with minimal distractions.
+
+### Primary Users
+
+- Anonymous reader
+- Author
+- Admin/moderator
+
+### SEO Requirements
+
+- Server-render main content.
+- Page title pattern: `Sign In - NovelHive`.
+- Meta description pattern: `Sign in to continue reading, manage your library, or publish on NovelHive.`
+- Canonical URL rule: canonical to `/auth/login`.
+- Open Graph image rule: platform auth OG image.
+- Structured data: none.
+- Index/noindex rule: noindex.
+
+### Data Requirements
+
+- authConfig: googleEnabled
+- formState: email, password, redirectTo?
+
+### Layout - Desktop
+
+Centered auth card on a clean canvas with small brand header and support links underneath.
+
+### Layout - Tablet
+
+Same centered form with slightly wider gutters.
+
+### Layout - Mobile
+
+Single-column form with full-width controls and visible helper links.
+
+### Components
+
+- PublicHeader minimal variant or auth brand header
+- SearchBar omitted
+- ErrorState inline
+
+### Interactions
+
+- Submit email/password.
+- Open Google OAuth if configured.
+- Navigate to register and forgot-password pages.
+
+### Loading State
+
+Disable submit, show inline button spinner substitute or text change.
+
+### Empty State
+
+Not applicable.
+
+### Error State
+
+Inline field and form-level errors, no toast-only failures.
+
+### Accessibility
+
+- Proper label/input associations.
+- Error text tied via `aria-describedby`.
+- Focus moves to the error summary on failure.
+
+### Analytics Events
+
+- public.login_viewed
+- public.login_submitted
+- public.login_failed
+
+### Acceptance Criteria
+
+- Form labels are accessible.
+- OAuth button only appears when configured.
+- Disabled users cannot complete login.
+
+## Page: Register Page
+
+### Route
+
+`/auth/register`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID: `pending_stitch_design`
+- MCP action taken: reviewed in code, Stitch sync pending
+- Last synced date: 2026-05-21
+
+### Purpose
+
+This page converts anonymous visitors into reader accounts and should feel approachable, fast, and low-risk.
+
+### Primary Users
+
+- Anonymous reader
+- Future author
+
+### SEO Requirements
+
+- Server-render main content.
+- Page title pattern: `Create Account - NovelHive`.
+- Meta description pattern: `Create a NovelHive account to save stories, follow authors, and track reading progress.`
+- Canonical URL rule: canonical to `/auth/register`.
+- Open Graph image rule: platform auth OG image.
+- Structured data: none.
+- Index/noindex rule: noindex.
+
+### Data Requirements
+
+- authConfig: googleEnabled
+- formState: email, password, name, redirectTo?
+
+### Layout - Desktop
+
+Centered registration card with concise benefit copy above or beside the form.
+
+### Layout - Tablet
+
+Centered card with optional short benefits stack under the header.
+
+### Layout - Mobile
+
+Single-column form, benefits reduced to one short paragraph.
+
+### Components
+
+- Auth form card
+- ErrorState inline
+
+### Interactions
+
+- Submit registration form.
+- Open Google OAuth if configured.
+- Link back to login.
+
+### Loading State
+
+Disable submit and preserve input values.
+
+### Empty State
+
+Not applicable.
+
+### Error State
+
+Form-level and field-level messages, including duplicate email conflict.
+
+### Accessibility
+
+- Password requirements described accessibly.
+- Keyboard focus order logical.
+
+### Analytics Events
+
+- public.register_viewed
+- public.register_submitted
+- public.register_failed
+
+### Acceptance Criteria
+
+- Accessible labels and error copy.
+- OAuth button only shows when configured.
+- Page is free of unrelated discovery clutter.
+
+## Page: Forgot Password Page
+
+### Route
+
+`/auth/forgot-password`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID: `pending_stitch_design`
+- MCP action taken: reviewed in code, Stitch sync pending
+- Last synced date: 2026-05-21
+
+### Purpose
+
+This page starts account recovery with a calm, low-friction email form.
+
+### Primary Users
+
+- Anonymous reader
+- Author
+- Admin/moderator
+
+### SEO Requirements
+
+- Server-render main content.
+- Page title pattern: `Forgot Password - NovelHive`.
+- Meta description pattern: `Request a password reset link for your NovelHive account.`
+- Canonical URL rule: canonical to `/auth/forgot-password`.
+- Open Graph image rule: platform auth OG image.
+- Structured data: none.
+- Index/noindex rule: noindex.
+
+### Data Requirements
+
+- formState: email
+
+### Layout - Desktop
+
+Centered recovery card with explanatory copy and return-to-login link.
+
+### Layout - Tablet
+
+Same centered layout.
+
+### Layout - Mobile
+
+Single-column full-width card.
+
+### Components
+
+- Auth form card
+- ErrorState inline
+
+### Interactions
+
+- Submit email.
+- Navigate back to login/register.
+
+### Loading State
+
+Disable submit and show pending text.
+
+### Empty State
+
+Not applicable.
+
+### Error State
+
+Show generic success-safe language and avoid user enumeration.
+
+### Accessibility
+
+- Form instruction text linked to input.
+- Success and error messages announced politely.
+
+### Analytics Events
+
+- public.forgot_password_viewed
+- public.forgot_password_submitted
+
+### Acceptance Criteria
+
+- Accessible labels and helper text.
+- No user enumeration leakage.
+- Navigation back to login is obvious.
+
+## Page: About Page
+
+### Route
+
+`/about`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID: `pending_stitch_design`
+- MCP action taken: pending
+- Last synced date: 2026-05-21
+
+### Purpose
+
+This page explains the platform mission, the reading model, and the author promise in a calm editorial layout.
+
+### Primary Users
+
+- Anonymous reader
+- Logged-in reader
+- Author
+
+### SEO Requirements
+
+- Server-render main content.
+- Page title pattern: `About NovelHive`.
+- Meta description pattern: `Learn what NovelHive is building for readers and serialized fiction authors.`
+- Canonical URL rule: canonical to `/about`.
+- Open Graph image rule: platform editorial OG image.
+- Structured data: `AboutPage`.
+- Index/noindex rule: index.
+
+### Data Requirements
+
+- staticContent: title, bodySections, lastUpdatedAt?
+
+### Layout - Desktop
+
+Editorial article layout with narrow prose column and side callout blocks.
+
+### Layout - Tablet
+
+Single-column article with in-flow callouts.
+
+### Layout - Mobile
+
+Single-column article with large readable text and generous spacing.
+
+### Components
+
+- PublicHeader
+- PublicFooter
+- Breadcrumbs
+
+### Interactions
+
+- Footer and header navigation only.
+
+### Loading State
+
+Simple article skeleton.
+
+### Empty State
+
+Not applicable.
+
+### Error State
+
+Fallback to generic static-page error with home CTA.
+
+### Accessibility
+
+- Semantic article structure.
+- Clear heading hierarchy.
+
+### Analytics Events
+
+- public.about_viewed
+
+### Acceptance Criteria
+
+- Readable without JavaScript.
+- Indexable and server-rendered.
+- Footer and header remain consistent with public pages.
+
+## Page: Terms Page
+
+### Route
+
+`/terms`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID: `pending_stitch_design`
+- MCP action taken: pending
+- Last synced date: 2026-05-21
+
+### Purpose
+
+This page presents the platform terms in a simple legal-document layout.
+
+### Primary Users
+
+- Anonymous reader
+- Logged-in reader
+- Author
+
+### SEO Requirements
+
+- Server-render main content.
+- Page title pattern: `Terms - NovelHive`.
+- Meta description pattern: `Read the NovelHive terms of use.`
+- Canonical URL rule: canonical to `/terms`.
+- Open Graph image rule: legal page OG fallback.
+- Structured data: `WebPage`.
+- Index/noindex rule: index.
+
+### Data Requirements
+
+- staticContent: title, bodySections, lastUpdatedAt
+
+### Layout - Desktop
+
+Article layout with sticky section table of contents if content is long enough.
+
+### Layout - Tablet
+
+TOC becomes inline anchor list.
+
+### Layout - Mobile
+
+Single-column legal article.
+
+### Components
+
+- PublicHeader
+- PublicFooter
+- Breadcrumbs
+
+### Interactions
+
+- Anchor navigation between sections.
+
+### Loading State
+
+Article skeleton with heading bars.
+
+### Empty State
+
+Not applicable.
+
+### Error State
+
+Generic static-page error state.
+
+### Accessibility
+
+- Skip link to content.
+- Anchors keyboard accessible.
+
+### Analytics Events
+
+- public.terms_viewed
+
+### Acceptance Criteria
+
+- Readable without JavaScript.
+- Last updated date visible.
+- Legal copy uses article semantics.
+
+## Page: Privacy Page
+
+### Route
+
+`/privacy`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID: `pending_stitch_design`
+- MCP action taken: pending
+- Last synced date: 2026-05-21
+
+### Purpose
+
+This page explains privacy and data handling in a readable legal format.
+
+### Primary Users
+
+- Anonymous reader
+- Logged-in reader
+- Author
+
+### SEO Requirements
+
+- Server-render main content.
+- Page title pattern: `Privacy - NovelHive`.
+- Meta description pattern: `Read the NovelHive privacy policy.`
+- Canonical URL rule: canonical to `/privacy`.
+- Open Graph image rule: legal page OG fallback.
+- Structured data: `WebPage`.
+- Index/noindex rule: index.
+
+### Data Requirements
+
+- staticContent: title, bodySections, lastUpdatedAt
+
+### Layout - Desktop
+
+Editorial legal article with compact sidebar TOC if content length warrants it.
+
+### Layout - Tablet
+
+Single main column with inline TOC.
+
+### Layout - Mobile
+
+Readable single-column article.
+
+### Components
+
+- PublicHeader
+- PublicFooter
+- Breadcrumbs
+
+### Interactions
+
+- Anchor navigation.
+
+### Loading State
+
+Article skeleton.
+
+### Empty State
+
+Not applicable.
+
+### Error State
+
+Generic static-page error treatment.
+
+### Accessibility
+
+- Strong heading hierarchy.
+- Link text descriptive, not generic.
+
+### Analytics Events
+
+- public.privacy_viewed
+
+### Acceptance Criteria
+
+- Readable without JavaScript.
+- Last updated date visible.
+- Indexable.
+
+## Page: Content Guidelines Page
+
+### Route
+
+`/content-guidelines`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID: `pending_stitch_design`
+- MCP action taken: pending
+- Last synced date: 2026-05-21
+
+### Purpose
+
+This page explains moderation expectations and the content model for authors and readers.
+
+### Primary Users
+
+- Anonymous reader
+- Author
+- Admin/moderator, only for reference
+
+### SEO Requirements
+
+- Server-render main content.
+- Page title pattern: `Content Guidelines - NovelHive`.
+- Meta description pattern: `Review NovelHive content and moderation guidelines.`
+- Canonical URL rule: canonical to `/content-guidelines`.
+- Open Graph image rule: legal/editorial OG fallback.
+- Structured data: `WebPage`.
+- Index/noindex rule: index.
+
+### Data Requirements
+
+- staticContent: title, bodySections, lastUpdatedAt
+
+### Layout - Desktop
+
+Editorial article plus summary callout tiles for prohibited content, maturity, and reporting.
+
+### Layout - Tablet
+
+Callouts move inline above article sections.
+
+### Layout - Mobile
+
+Single-column article with concise callout cards.
+
+### Components
+
+- PublicHeader
+- PublicFooter
+- Breadcrumbs
+- ErrorState
+
+### Interactions
+
+- Anchor navigation.
+- Link to contact/report channels.
+
+### Loading State
+
+Article skeleton with callout placeholders.
+
+### Empty State
+
+Not applicable.
+
+### Error State
+
+Fallback static-page error state.
+
+### Accessibility
+
+- Good contrast for warnings/callouts.
+- Heading hierarchy reflects policy sections.
+
+### Analytics Events
+
+- public.content_guidelines_viewed
+
+### Acceptance Criteria
+
+- Policy readable without JavaScript.
+- Last updated date visible.
+- Contact/report links are obvious.
+
+## Page: Contact Page
+
+### Route
+
+`/contact`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID: `pending_stitch_design`
+- MCP action taken: pending
+- Last synced date: 2026-05-21
+
+### Purpose
+
+This page gives readers and authors a simple way to reach support or policy contacts.
+
+### Primary Users
+
+- Anonymous reader
+- Logged-in reader
+- Author
+
+### SEO Requirements
+
+- Server-render main content.
+- Page title pattern: `Contact - NovelHive`.
+- Meta description pattern: `Contact NovelHive support and policy teams.`
+- Canonical URL rule: canonical to `/contact`.
+- Open Graph image rule: support/contact OG fallback.
+- Structured data: `ContactPage`.
+- Index/noindex rule: index by default; product owner may switch to noindex later.
+
+### Data Requirements
+
+- staticContent: supportEmail, policyEmail?, responseExpectation, FAQ links?
+
+### Layout - Desktop
+
+Two-column support layout with left intro and right contact methods card.
+
+### Layout - Tablet
+
+Stacked intro and contact cards.
+
+### Layout - Mobile
+
+Single-column support card and FAQ links.
+
+### Components
+
+- PublicHeader
+- PublicFooter
+- ErrorState
+
+### Interactions
+
+- Email links open mail client.
+- Optional contact form submits if implemented later.
+
+### Loading State
+
+Static card skeleton.
+
+### Empty State
+
+If no contact channels are configured, show safe fallback support email block.
+
+### Error State
+
+Generic static-page error with home CTA.
+
+### Accessibility
+
+- Contact methods use descriptive link text.
+- Any form must use proper labels and validation.
+
+### Analytics Events
+
+- public.contact_viewed
+- public.contact_email_clicked
+
+### Acceptance Criteria
+
+- Contact information is readable without JavaScript.
+- Header/footer match the public system.
+- Index/noindex behavior is explicit.
+
+## Page: Public 404 Page
+
+### Route
+
+`/404`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID: `pending_stitch_design`
+- MCP action taken: pending
+- Last synced date: 2026-05-21
+
+### Purpose
+
+This page safely handles missing stories, genres, authors, tags, and unknown routes without exposing moderation or draft details.
+
+### Primary Users
+
+- Anonymous reader
+- Logged-in reader
+
+### SEO Requirements
+
+- Server-render main content.
+- Page title pattern: `Page Not Found - NovelHive`.
+- Meta description pattern: `The page you tried to open is unavailable. Browse stories, genres, or search instead.`
+- Canonical URL rule: none beyond requested path.
+- Open Graph image rule: fallback platform OG image.
+- Structured data: none.
+- Index/noindex rule: noindex.
+
+### Data Requirements
+
+- suggestedGenres: label, slug
+- optional search entry
+
+### Layout - Desktop
+
+Centered explanation card with supporting browse/search actions and a small genre shortcut row below.
+
+### Layout - Tablet
+
+Same centered layout with simplified secondary links.
+
+### Layout - Mobile
+
+Single-column card with full-width action buttons.
+
+### Components
+
+- PublicHeader
+- PublicFooter
+- SearchBar
+- EmptyState
+- Breadcrumbs
+
+### Interactions
+
+- Search input submits to `/search`.
+- Browse genres opens `/genres`.
+- Home link opens `/`.
+
+### Loading State
+
+Not applicable.
+
+### Empty State
+
+The entire page is effectively a guided empty state.
+
+### Error State
+
+Not applicable beyond the 404 itself.
+
+### Accessibility
+
+- Clear page title and explanation.
+- Focus lands on the main heading when navigated client-side.
+
+### Analytics Events
+
+- public.404_viewed
+- public.404_search_used
+
+### Acceptance Criteria
+
+- Missing public entities show safe 404 treatment.
+- Blocked content does not reveal private moderation details.
+- Search and browse recovery paths are obvious.
+
+## Page: Public Error Page
+
+### Route
+
+`/error`
+
+### Google Stitch Design Source
+
+- Stitch project/screen name or ID: `pending_stitch_design`
+- MCP action taken: pending
+- Last synced date: 2026-05-21
+
+### Purpose
+
+This page handles recoverable public-page failures without dropping readers into a blank screen.
+
+### Primary Users
+
+- Anonymous reader
+- Logged-in reader
+
+### SEO Requirements
+
+- Server-render main content where possible.
+- Page title pattern: `Something Went Wrong - NovelHive`.
+- Meta description pattern: `A public page failed to load. Retry or return to browsing.`
+- Canonical URL rule: none.
+- Open Graph image rule: fallback platform OG image.
+- Structured data: none.
+- Index/noindex rule: noindex.
+
+### Data Requirements
+
+- errorId?
+- safeSupportLink?
+
+### Layout - Desktop
+
+Centered error card with retry, search, browse genres, and home actions.
+
+### Layout - Tablet
+
+Same layout with stacked action group.
+
+### Layout - Mobile
+
+Full-width error card with large tap targets.
+
+### Components
+
+- PublicHeader
+- PublicFooter
+- ErrorState
+- SearchBar
+
+### Interactions
+
+- Retry action re-runs the current request.
+- Search, browse genres, and home links offer exits.
+
+### Loading State
+
+Not applicable.
+
+### Empty State
+
+Not applicable.
+
+### Error State
+
+This page is the safe error state and must never expose raw server stack traces.
+
+### Accessibility
+
+- Error summary announced.
+- Retry button is keyboard accessible.
+
+### Analytics Events
+
+- public.error_viewed
+- public.error_retry_clicked
+
+### Acceptance Criteria
+
+- Public errors never expose stack traces or private IDs.
+- Recovery actions are visible on all breakpoints.
+- Page uses the same public header/footer shell when possible.
+
+## Shared Public Components
+
+## Component: PublicHeader
+
+- Purpose: global public navigation with brand, browse, search entry, auth CTAs, and logged-in shortcuts.
+- Props: currentUser?, role?, showSearch?, transparent?, compact?
+- States: anonymous, reader, author, admin, mobile menu open.
+- Accessibility requirements: keyboard-accessible nav, labeled menu button, visible focus, current-page indication.
+- Responsive behavior: full nav on desktop, condensed menu plus optional search reveal on mobile.
+- Used by pages: all public pages except auth pages may use a minimal variant.
+
+## Component: PublicFooter
+
+- Purpose: close the page with platform links, policy routes, and author/reader pathways.
+- Props: linkGroups, supportLinks?, legalLastUpdated?
+- States: default.
+- Accessibility requirements: semantic footer, list semantics, descriptive links.
+- Responsive behavior: 4-column desktop, stacked columns mobile.
+- Used by pages: all public pages and static pages.
+
+## Component: StoryCard
+
+- Purpose: rich public discovery card for desktop and roomy tablet layouts.
+- Props: title, href, coverUrl?, authorName, authorHref?, description, primaryGenre, tags, statusLabel, chapterCount, wordCount?, updatedLabel, engagementStats?, hasEarlyAccess?
+- States: default, hover, loading, unavailable-image fallback.
+- Accessibility requirements: full-card link or correctly scoped CTA, alt text on cover, badges readable by screen readers.
+- Responsive behavior: vertical card with metadata footer on desktop; trims metadata on smaller widths.
+- Used by pages: home, genre, tag, search, author profile, author stories.
+
+## Component: CompactStoryCard
+
+- Purpose: denser list card for mobile search and listing pages.
+- Props: same core props as StoryCard with optional reduced metadata.
+- States: default, loading.
+- Accessibility requirements: tappable link area, cover alt text, text truncation that preserves meaning.
+- Responsive behavior: optimized for narrow widths and horizontal rails.
+- Used by pages: home mobile rails, genre mobile, tag mobile, search mobile, author stories mobile.
+
+## Component: GenrePill
+
+- Purpose: navigational chip for genres.
+- Props: label, slug, count?, selected?, href
+- States: default, selected, hover, disabled.
+- Accessibility requirements: accessible name includes count when present.
+- Responsive behavior: wraps on desktop, horizontal scroll band on mobile when crowded.
+- Used by pages: home, genres index, genre page, story detail metadata.
+
+## Component: TagPill
+
+- Purpose: navigational or descriptive chip for tags and subgenres.
+- Props: label, slug, selected?, href, muted?
+- States: default, selected, hover.
+- Accessibility requirements: link semantics when clickable.
+- Responsive behavior: wraps or horizontally scrolls depending context.
+- Used by pages: home, genre, tag, story detail.
+
+## Component: SearchBar
+
+- Purpose: query entry for search and recovery routes.
+- Props: value, placeholder, action, method, autoFocus?, size?
+- States: idle, focused, loading, error.
+- Accessibility requirements: visible label, submit button text, correct form semantics.
+- Responsive behavior: full-width on mobile, inline with toolbar on desktop.
+- Used by pages: header variant, search, 404, error.
+
+## Component: SearchFilters
+
+- Purpose: grouped discovery filters for genre, tag, language, status, maturity, chapter count, updated window.
+- Props: selectedFilters, availableGenres?, availableTags?, sort?, action
+- States: idle, submitting, resettable, no-options.
+- Accessibility requirements: fieldsets, legends, label associations, keyboard traversal.
+- Responsive behavior: sidebar on desktop, inside sheet on tablet/mobile.
+- Used by pages: genre, tag, search, author stories.
+
+## Component: SortSelect
+
+- Purpose: discoverability ordering control.
+- Props: value, options, name, action?
+- States: idle, focused, loading.
+- Accessibility requirements: labeled select.
+- Responsive behavior: inline desktop control, full-width mobile control.
+- Used by pages: genre, tag, search, author stories.
+
+## Component: Pagination
+
+- Purpose: page navigation for deterministic public feeds.
+- Props: currentPage, totalPages?, hasNextPage, hasPrevPage, basePath, query
+- States: default, first-page, last-page, loading.
+- Accessibility requirements: `aria-current`, descriptive next/prev labels.
+- Responsive behavior: full pagination on desktop, simplified prev/next or load more on mobile.
+- Used by pages: genre, tag, search, author stories.
+
+## Component: EmptyState
+
+- Purpose: communicate no-content states without dead ends.
+- Props: title, description, primaryAction?, secondaryAction?, icon?
+- States: neutral, filtered-no-results, unavailable.
+- Accessibility requirements: heading plus explanatory text.
+- Responsive behavior: centered block with constrained width.
+- Used by pages: search, genres, author stories, 404-like soft states.
+
+## Component: ErrorState
+
+- Purpose: show recoverable public-page failures safely.
+- Props: title, description, retryAction?, fallbackLinks?
+- States: inline section error, full-page error.
+- Accessibility requirements: error summary announced, actionable buttons keyboard accessible.
+- Responsive behavior: inline card or full-page card.
+- Used by pages: search, genre, tag, static pages, error route.
+
+## Component: LockedChapterCallout
+
+- Purpose: explain why a chapter is visible only as metadata and what readers can do next.
+- Props: title, message, reason, ctaHref?, ctaLabel?, showEarlyAccessNote?
+- States: login-required, early-access, scheduled, blocked-safe.
+- Accessibility requirements: heading, explanatory text, CTA label reflects state.
+- Responsive behavior: wide card on desktop, full-width stacked card on mobile.
+- Used by pages: chapter page, story detail chapter list context.
+
+## Component: ChapterList
+
+- Purpose: render public and locked chapter rows consistently on story detail pages.
+- Props: chapters[], readerProgress?, showLockedMetadata, currentChapterSlug?
+- States: public row, locked row, completed row, current row, loading.
+- Accessibility requirements: list semantics, row link names include chapter number and title.
+- Responsive behavior: roomy rows on desktop, compact stacked rows on mobile.
+- Used by pages: story detail.
+
+## Component: AuthorCard
+
+- Purpose: summarize author identity, follow action, and short bio.
+- Props: penName, avatarUrl?, bio, websiteUrl?, followState?, href?
+- States: default, loading, no-avatar.
+- Accessibility requirements: avatar alt text, external-link warning text, follow button state.
+- Responsive behavior: 2-column desktop hero block, stacked mobile.
+- Used by pages: author profile, author stories.
+
+## Component: StoryMetadataBadges
+
+- Purpose: compact display for status, maturity, language, chapter count, word count, updated date.
+- Props: statusLabel, maturityLabel?, languageLabel?, chapterCount, wordCount?, updatedLabel
+- States: default.
+- Accessibility requirements: avoid icon-only communication.
+- Responsive behavior: wraps cleanly on small screens.
+- Used by pages: story detail, compact cards, chapter header.
+
+## Component: ResponsiveFilterSheet
+
+- Purpose: mobile and tablet container for SearchFilters using Radix dialog/sheet behavior.
+- Props: open, onOpenChange, title, children, submitLabel?
+- States: closed, open, submitting.
+- Accessibility requirements: focus trap, labeled title, escape and close button support.
+- Responsive behavior: hidden on desktop, full-height bottom or side sheet on smaller screens.
+- Used by pages: genre, tag, search, author stories.
+
+## Component: Breadcrumbs
+
+- Purpose: provide orientation and SEO-friendly context for nested public pages.
+- Props: items[]
+- States: default.
+- Accessibility requirements: nav landmark, `aria-label=\"Breadcrumb\"`, last item `aria-current=\"page\"`.
+- Responsive behavior: wrap or horizontally scroll when labels are long.
+- Used by pages: genre, tag, story detail, chapter, author stories, static pages.
 - Nav-pill-group wraps to multi-row on tablet if the segments don't fit horizontally.
 - Avatar + testimonial card layouts stay grid-aligned at every breakpoint.
 
@@ -329,10 +2266,10 @@ Design tokens di atas dipetakan ke CSS custom properties di `apps/web/app/global
 | 2026-05-17 | Monetization dashboard actions | Dashboard monetization sekarang membaca config dan author plan live, tetapi tombol checkout tetap tidak ada | Arsitektur monetization sudah siap, namun launch masih mewajibkan `STRIPE_ENABLED=false` tanpa checkout nyata.                                               |
 | 2026-05-17 | Admin console look and feel    | Admin pages memakai shell utilitarian yang mengikuti token NovelHive, bukan meniru marketing bands Cal.com  | Console moderation perlu density dan scan speed lebih tinggi daripada surface marketing publik.                                                              |
 
-# NovelHive Public Page Specs
+# Archived Legacy Public Page Draft
 
-> This section defines the public landing, discovery, story, author, auth, static, and error pages for the NovelHive web novel MVP.
-> All page specs are text-first because Google Stitch is unavailable from the current environment.
+> Deprecated legacy draft. Ignore this section for implementation.
+> The active source of truth is **Public Page Specifications** above.
 
 ## Stitch Availability
 

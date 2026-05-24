@@ -2,7 +2,7 @@
 
 ## Current focus
 
-Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis startup is proven, the full active Playwright suite passes locally, both API plus worker containers boot from their production images, and live Cloudinary avatar plus story-cover uploads now pass. A final release-readiness audit has been completed, and the remaining work is optional operations polish plus external Stitch access.
+Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis startup is proven, the full active Playwright suite passes locally, both API plus worker containers boot from their production images, and live Cloudinary avatar plus story-cover uploads now pass. The current focus is a route-aware public page design spec in `DESIGN.md` while Google Stitch access remains blocked and a few public-route/API gaps still need follow-up.
 
 ## Completed since last handoff
 
@@ -58,18 +58,22 @@ Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis 
 - Verified from the user shell on 2026-05-21 that `pnpm test:e2e` now passes with all 3 current Playwright specs green
 - Added a shared root-env wrapper for `@app/api` and `@app/worker` dev scripts so `pnpm dev` no longer depends on a manual `source .env` step
 - Tightened shared env validation so `BETTER_AUTH_SECRET` now requires at least 32 characters
+- Added full public-page route specs and shared public component contracts to `DESIGN.md`
+- Audited current public routes and public API helpers against the design spec and recorded missing route and metadata gaps in `docs/progress/blockers.md`
 - Synced README launch status, browser test coverage notes, and E2E examples with the current repo state
 - Verified during the final audit that `pnpm lint`, `pnpm typecheck`, and standalone `pnpm --filter @app/web build` all pass after the release-readiness updates
 
 ## In progress
 
-- Pre-launch security and performance audits
-- Draft public page design spec in `DESIGN.md` while Google Stitch access is pending
+- Google Stitch sync for the new public-page specs
+- Follow-up implementation for missing public routes and richer discovery-page API metadata
 
 ## Blocked
 
 - Google Stitch access is unavailable, so Stitch-first screen creation and handoff cannot be completed in this session
 - The agent sandbox still cannot self-run browser E2E or Docker startup, so local terminal evidence must remain the source of truth for those steps
+- The final public-page spec now depends on follow-up implementation for `/genres`, `/authors/[authorSlug]/stories`, and the static public/legal routes
+- Rich listing-page UI states still need additional public API metadata such as counts, descriptions, related tags, and pagination totals
 
 ## Environment notes
 
@@ -109,6 +113,7 @@ Core implementation across phases 0-12 is in place, local PostgreSQL plus Redis 
 - `pnpm test:e2e`: ✅ pass in the user's local terminal on 2026-05-21 with all 3 current Playwright specs green
 - Root-env wrapper check: ✅ `apps/api` and `apps/worker` dev commands now resolve `DATABASE_URL` and `API_BASE_URL` from the repo `.env`
 - `pnpm --filter @app/web build`: ✅ pass in the agent shell on 2026-05-21 during the final audit rerun
+- Public-page design-spec audit: ✅ route and API coverage reviewed on 2026-05-21, with missing-route and missing-metadata issues recorded in blockers
 - `docker build -f apps/api/Dockerfile -t novelhive-api:latest .`: ✅ pass in the user's local terminal on 2026-05-20
 - `docker build -f apps/worker/Dockerfile -t novelhive-worker:latest .`: ✅ pass in the user's local terminal on 2026-05-20
 - `docker run ... novelhive-api:latest` + `curl http://127.0.0.1:3001/health`: ✅ pass in the user's local terminal on 2026-05-20

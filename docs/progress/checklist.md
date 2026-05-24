@@ -54,7 +54,9 @@
 | P5-005  | Frontend         | Genre/tag pages                               | done   | agent | Genre and tag archive pages are implemented as server routes                                           | 2026-05-17   |
 | P5-006  | Frontend         | Search page                                   | done   | agent | Search page filters editorial mock stories on the server                                               | 2026-05-17   |
 | P5-007  | Frontend         | SEO metadata                                  | done   | agent | Metadata and sitemap are implemented for public routes                                                 | 2026-05-17   |
-| P5-008  | Frontend         | Document public page design in root DESIGN.md | done   | agent | Detailed public page specs created; Stitch-first screen design marked pending                          | 2026-05-18   |
+| P5-008  | Frontend         | Document public page design in root DESIGN.md | done   | agent | Detailed public page specs created; Stitch sync remains pending MCP auth                               | 2026-05-21   |
+| P5-009  | Frontend         | Implement missing public route shells         | done   | agent | `/genres`, author stories, and static public routes created with Next.js shells     | 2026-05-21   |
+| P5-010  | Frontend         | Enrich discovery API contracts for public UI  | done   | agent | Genre, tag, and search endpoints now return nested counts and pagination metadata  | 2026-05-21   |
 | P6-001  | Author Dashboard | Author onboarding                             | done   | agent | Onboarding now creates and updates author profiles against the live API                                | 2026-05-17   |
 | P6-002  | Author Dashboard | Story management                              | done   | agent | Story and chapter dashboards read author APIs with fixture fallback                                    | 2026-05-17   |
 | P6-003  | Author Dashboard | Chapter editor (TipTap)                       | done   | agent | Editor now saves drafts and supports publish archive and scheduling actions                            | 2026-05-17   |
