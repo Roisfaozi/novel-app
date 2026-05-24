@@ -118,11 +118,11 @@ export default async function SearchPage({
         </form>
         <div className="mb-6 text-sm text-muted">
           {q || genre || tag
-            ? `Showing ${results.length} result(s)`
-            : `Showing ${results.length} public stories.`}
+            ? `Showing ${results.meta.total} result(s)`
+            : `Showing ${results.meta.total} public stories.`}
         </div>
         <div className="grid gap-6 lg:grid-cols-2">
-          {results.map((story) => (
+          {results.stories.map((story) => (
             <StoryCard
               key={story.id}
               authorName={story.author.penName}
