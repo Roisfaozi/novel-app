@@ -107,7 +107,7 @@ export default async function ChapterPage({
         <PageSection>
           <div className="mx-auto max-w-3xl">
             <ReadingProgressTracker
-              apiBaseUrl={getReaderApiBaseUrl()}
+              apiBaseUrl="/api/proxy"
               authenticated={Boolean(currentUser)}
               authorSlug={authorSlug}
               chapterSlug={chapterSlug}

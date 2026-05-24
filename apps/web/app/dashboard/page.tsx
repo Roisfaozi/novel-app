@@ -17,6 +17,10 @@ export default async function DashboardPage() {
     redirect("/auth/login");
   }
 
+  if (currentUser.profile.role === "reader") {
+    redirect("/dashboard/onboarding");
+  }
+
   const { overview, stories } = await getDashboardOverviewSnapshot();
 
   return (
