@@ -8,7 +8,7 @@ import { ReadingProgressTracker } from "@/components/reading-progress-tracker";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getPublicChapterBySlug } from "@/lib/public-api";
-import { getReaderApiBaseUrl } from "@/lib/reader-api";
+
 import { absoluteUrl } from "@/lib/site-config";
 
 export async function generateMetadata({
